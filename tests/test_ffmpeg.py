@@ -1,0 +1,58 @@
+import subprocess
+
+import numpy as np
+
+from faceswap.media.ffmpeg import VideoWriter, ffmpeg_path, iter_frames, probe
+
+
+def _make_clip(path, seconds=1, size="320x240", fps=25):
+    subprocess.run(
+        [
+            ffmpeg_path(),
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            f"testsrc=s={size}:r={fps}:d={seconds}",
+            "-f",
+            "lavfi",
+            "-i",
+            f"sine=f=440:d={seconds}",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-shortest",
+            str(path),
+        ],
+        check=True,
+    )
+
+
+def test_probe_and_decode(tmp_path, has_ffmpeg):
+    clip = tmp_path / "clip.mp4"
+    _make_clip(clip)
+    info = probe(clip)
+    assert (info.width, info.height) == (320, 240)
+    assert round(info.fps) == 25
+    assert info.has_audio
+    frames = list(iter_frames(clip, info, limit=10))
+    assert len(frames) == 10
+    assert frames[0].shape == (240, 320, 3)
+
+
+def test_write_roundtrip_keeps_audio_and_count(tmp_path, has_ffmpeg):
+    clip = tmp_path / "clip.mp4"
+    _make_clip(clip)
+    info = probe(clip)
+    out = tmp_path / "out.mp4"
+    with VideoWriter(out, info, audio_from=clip, encoder="libx264") as writer:
+        for frame in iter_frames(clip, info):
+            writer.write(np.ascontiguousarray(frame[:, ::-1]))
+    result = probe(out)
+    assert result.frames == info.frames
+    assert result.has_audio

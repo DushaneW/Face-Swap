@@ -1,0 +1,77 @@
+.dialog {
+  padding: 0; border: 0; border-radius: var(--r-3);
+  background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow-pop);
+  width: min(720px, calc(100vw - 32px)); max-height: min(640px, calc(100dvh - 48px));
+}
+.dialog::backdrop { background: rgba(5, 7, 10, 0.6); }
+.dialog[open] { animation: dlgIn var(--t-med) var(--ease); }
+@keyframes dlgIn { from { opacity: 0; transform: translateY(6px) scale(0.99); } }
+
+.dialog__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: 48px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--border);
+}
+.dialog__title { font: 600 var(--fs-14) var(--font-display); }
+.dialog__foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 12px 18px; border-top: 1px solid var(--border);
+}
+.dialog__foot .btn--primary { height: var(--control-h); font-size: var(--fs-12); padding: 0 14px; }
+
+/* consent */
+.dialog--narrow { width: min(460px, calc(100vw - 32px)); }
+.consent { display: grid; gap: 14px; padding: 18px; font-size: var(--fs-13); color: var(--text-2); }
+.consent__lead { color: var(--text); }
+.consent ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+
+/* preferences */
+.prefs { display: grid; grid-template-columns: 180px minmax(0, 1fr); height: min(560px, calc(100dvh - 96px)); }
+.prefs__nav { display: grid; align-content: start; gap: 2px; padding: 10px; border-right: 1px solid var(--border); background: var(--bg); }
+.prefs__tab {
+  display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px;
+  border: 0; border-radius: var(--r-2); background: none; color: var(--text-2); text-align: left; font-size: var(--fs-12);
+}
+.prefs__tab:hover { color: var(--text); background: var(--surface-2); }
+.prefs__tab[aria-selected="true"] { color: var(--text); background: var(--surface-3); }
+.prefs__panel { overflow-y: auto; padding: 18px 20px 24px; }
+.prefs__h { font: 600 var(--fs-13) var(--font-display); margin-bottom: 4px; }
+.prefs__lead { color: var(--text-2); font-size: var(--fs-12); margin-bottom: 16px; }
+.prefs__block { display: grid; gap: 16px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--border-subtle); }
+.prefs__block:last-child { border-bottom: 0; margin-bottom: 0; }
+
+.row-setting { display: grid; grid-template-columns: minmax(0, 1fr) 220px; align-items: center; gap: 16px; }
+.row-setting__label { font-size: var(--fs-12); color: var(--text); }
+.row-setting__note { font-size: var(--fs-11); color: var(--text-3); margin-top: 2px; }
+
+/* models table */
+.models { width: 100%; border-collapse: collapse; font-size: var(--fs-12); }
+.models th {
+  padding: 0 8px 8px; text-align: left; font-weight: 500; font-size: var(--fs-11); color: var(--text-3);
+  border-bottom: 1px solid var(--border);
+}
+.models td { padding: 9px 8px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+.models tr:last-child td { border-bottom: 0; }
+.models__file { font: 400 var(--fs-11) var(--font-mono); color: var(--text); }
+.models__purpose { color: var(--text-2); }
+.models__size { font: 400 var(--fs-11) var(--font-mono); color: var(--text-2); text-align: right; white-space: nowrap; }
+.models__state { white-space: nowrap; color: var(--text-3); font-size: var(--fs-11); }
+.models__state--ready { color: var(--text-2); }
+.models__state .icon { color: var(--accent); margin-right: 4px; }
+.models__bar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.models__bar .progress { flex: 1; }
+.models__summary { font-size: var(--fs-12); color: var(--text-2); flex: 1; }
+
+/* about */
+.about { display: grid; gap: 18px; font-size: var(--fs-12); color: var(--text-2); }
+.about h4 { margin: 0 0 6px; font-size: var(--fs-12); font-weight: 600; color: var(--text); }
+.about ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; }
+.pipeline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font: 400 var(--fs-11) var(--font-mono); color: var(--text); }
+.pipeline span:not(.pipeline__arrow) { padding: 2px 6px; border: 1px solid var(--border); border-radius: var(--r-1); }
+.pipeline__arrow { color: var(--text-3); }
+
+@media (max-width: 640px) {
+  .prefs { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .prefs__nav { grid-auto-flow: column; border-right: 0; border-bottom: 1px solid var(--border); }
+  .row-setting { grid-template-columns: 1fr; gap: 8px; }
+}

@@ -1,0 +1,94 @@
+import io
+
+import cv2
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from faceswap.pipeline import Engine
+from faceswap.server import create_app
+
+
+@pytest.fixture
+def client(tmp_config, tmp_path):
+    app = create_app(Engine(tmp_config), workdir=tmp_path / "work")
+    with TestClient(app) as c:
+        yield c
+
+
+def _png(color=(40, 40, 40)) -> bytes:
+    ok, buf = cv2.imencode(".png", np.full((32, 32, 3), color, np.uint8))
+    assert ok
+    return buf.tobytes()
+
+
+def test_index_and_static(client):
+    assert client.get("/").status_code == 200
+    assert client.get("/static/js/main.js").status_code == 200
+
+
+def test_health(client):
+    assert client.get("/api/health").json()["ok"] is True
+
+
+def test_status_shape_and_session_cookie(client):
+    r = client.get("/api/status")
+    body = r.json()
+    assert r.status_code == 200
+    assert "fs_sid" in client.cookies
+    assert {"version", "device", "devices", "models", "session"} <= body.keys()
+    assert body["session"]["consent"] is False
+    assert all({"key", "ready", "size_mb"} <= m.keys() for m in body["models"])
+
+
+def test_consent_roundtrip(client):
+    assert client.post("/api/consent", json={"accepted": True}).json() == {"consent": True}
+    assert client.get("/api/status").json()["session"]["consent"] is True
+
+
+def test_jobs_require_consent(client):
+    r = client.post("/api/jobs/photo", json={"selected": [0], "settings": {}})
+    assert r.status_code == 403
+    assert r.json() == {"error": "consent"}
+
+
+def test_jobs_require_source_after_consent(client):
+    client.post("/api/consent", json={"accepted": True})
+    r = client.post("/api/jobs/photo", json={"selected": [0], "settings": {}})
+    assert r.json() == {"error": "no_source"}
+
+
+def test_unreadable_photo(client):
+    r = client.post("/api/photo", files={"file": ("x.png", io.BytesIO(b"not an image"), "image/png")})
+    assert r.status_code == 400
+    assert r.json() == {"error": "unreadable"}
+
+
+def test_unsupported_video_extension(client):
+    r = client.post("/api/video", files={"file": ("x.gif", io.BytesIO(b"GIF89a"), "image/gif")})
+    assert r.json() == {"error": "unsupported_video"}
+
+
+def test_source_without_models_is_marked(client):
+    r = client.post("/api/sources", files=[("files", ("a.png", io.BytesIO(_png()), "image/png"))])
+    src = r.json()["sources"][0]
+    assert src["status"] == "models_missing"
+    assert src["w"] == 32
+    sid = src["id"]
+    assert client.delete(f"/api/sources/{sid}").json()["sources"] == []
+
+
+def test_files_are_private_to_their_session(client, tmp_config, tmp_path):
+    client.post("/api/sources", files=[("files", ("a.png", io.BytesIO(_png()), "image/png"))])
+    url = client.get("/api/status").json()["session"]["sources"][0]["url"]
+    assert client.get(url).status_code == 200
+    other = TestClient(client.app)
+    assert other.get(url).status_code == 404
+
+
+def test_bad_device(client):
+    assert client.post("/api/device", json={"device": "quantum"}).json() == {"error": "bad_device"}
+
+
+def test_unknown_job(client):
+    assert client.get("/api/jobs/doesnotexist").status_code == 404

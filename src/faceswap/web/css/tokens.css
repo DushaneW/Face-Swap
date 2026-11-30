@@ -1,0 +1,61 @@
+:root {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #0b0e12;
+  --surface: #11161d;
+  --surface-2: #171e27;
+  --surface-3: #1d2530;
+  --border: #29323d;
+  --border-subtle: #1c232c;
+
+  /* text */
+  --text: #edf1f5;
+  --text-2: #929eac;
+  --text-3: #6f7a87;
+
+  /* accent */
+  --accent: #4fb6c6;
+  --accent-hover: #6cc4d2;
+  --accent-press: #3fa3b3;
+  --accent-weak: rgba(79, 182, 198, 0.12);
+  --accent-line: rgba(79, 182, 198, 0.55);
+  --on-accent: #071114;
+
+  /* states */
+  --danger: #e2685d;
+  --danger-weak: rgba(226, 104, 93, 0.12);
+  --warning: #d6a64f;
+  --ok: #67b98c;
+
+  /* type */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "SF Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+
+  /* geometry */
+  --r-1: 3px;
+  --r-2: 5px;
+  --r-3: 7px;
+  --header-h: 44px;
+  --rail-w: 292px;
+  --inspector-w: 304px;
+  --control-h: 28px;
+  --gap: 12px;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --t-fast: 120ms;
+  --t-med: 200ms;
+
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-med: 0ms; }
+}
