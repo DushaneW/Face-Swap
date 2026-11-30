@@ -151,6 +151,4 @@ Use Face Swap only with faces of people who agreed to it. Don't use it for intim
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md).
 
-## Acknowledgements
 
-[SimSwap](https://github.com/neuralchen/SimSwap), [InsightFace](https://github.com/deepinsight/insightface), [FaceFusion](https://github.com/facefusion/facefusion) (model mirror), [GFPGAN](https://github.com/TencentARC/GFPGAN), [CodeFormer](https://github.com/sczhou/CodeFormer), [GPEN](https://github.com/yangxy/GPEN), [BiSeNet](https://github.com/zllrunning/face-parsing.PyTorch), [Lucide](https://lucide.dev).
