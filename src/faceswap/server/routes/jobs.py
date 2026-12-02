@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -34,6 +35,13 @@ def _ensure_models(c: AppContext, keys: list[str], job: Job) -> None:
 
         c.engine.store.ensure(key, progress)
     job.progress = 0.0
+
+
+def _start(c: AppContext, job: Job, work: Callable[[Job], None], *, exclusive: bool = True) -> dict:
+    started = c.jobs.start(job, work, exclusive=exclusive)
+    if started is None:
+        raise ApiError("busy", 409)
+    return started.public()
 
 
 @router.post("/photo")
@@ -71,7 +79,7 @@ def photo(body: PhotoJobIn, c: AppContext = Depends(ctx), s: Session = Depends(s
         }
         job.progress = 1.0
 
-    return c.jobs.start(Job("photo"), work).public()
+    return _start(c, Job("photo"), work)
 
 
 @router.post("/video")
@@ -118,7 +126,7 @@ def video(body: VideoJobIn, c: AppContext = Depends(ctx), s: Session = Depends(s
             "partial": result.partial,
         }
 
-    return c.jobs.start(Job("video"), work).public()
+    return _start(c, Job("video"), work)
 
 
 @router.post("/models")
@@ -139,7 +147,7 @@ def models(body: ModelsJobIn, c: AppContext = Depends(ctx)) -> dict:
         _ensure_models(c, keys, job)
         job.progress = 1.0
 
-    return c.jobs.start(Job("models"), work).public()
+    return _start(c, Job("models"), work, exclusive=False)
 
 
 @router.get("/{jid}")

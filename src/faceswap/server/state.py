@@ -138,6 +138,7 @@ class JobManager:
     def __init__(self, keep: int = 50):
         self._jobs: dict[str, Job] = {}
         self._keep = keep
+        self._lock = threading.Lock()
 
     def get(self, jid: str) -> Job | None:
         return self._jobs.get(jid)
@@ -148,7 +149,9 @@ class JobManager:
     def busy(self) -> bool:
         return any(j.state == "running" and j.kind != "models" for j in self._jobs.values())
 
-    def start(self, job: Job, work: Callable[[Job], None]) -> Job:
+    def start(self, job: Job, work: Callable[[Job], None], *, exclusive: bool = False) -> Job | None:
+        """Run `work` on a thread. With `exclusive`, returns None instead if a GPU job is already running."""
+
         def run() -> None:
             try:
                 work(job)
@@ -161,8 +164,11 @@ class JobManager:
             finally:
                 job.finished = time.time()
 
-        self._jobs[job.id] = job
-        self._prune()
+        with self._lock:
+            if exclusive and self.busy():
+                return None
+            self._jobs[job.id] = job
+            self._prune()
         threading.Thread(target=run, name=f"faceswap-job-{job.kind}", daemon=True).start()
         return job
 
