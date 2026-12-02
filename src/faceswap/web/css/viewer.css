@@ -135,3 +135,6 @@
 }
 .live-pip video { width: 100%; }
 .mirror { transform: scaleX(-1); }
+
+.frame--zoomed { cursor: grab; z-index: 1; }
+.frame--zoomed:active { cursor: grabbing; }

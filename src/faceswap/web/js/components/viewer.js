@@ -6,6 +6,36 @@ import * as A from "../actions.js";
 import { segmented } from "./controls.js";
 import { camera } from "./live.js";
 
+// wheel zooms around the cursor, drag pans, double click resets
+function zoomable(el) {
+  let scale = 1, x = 0, y = 0;
+  const apply = () => {
+    el.style.transform = scale === 1 ? "" : `translate(${x}px, ${y}px) scale(${scale})`;
+    el.classList.toggle("frame--zoomed", scale > 1);
+  };
+  el.style.transformOrigin = "0 0";
+  el.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / scale, py = (e.clientY - r.top) / scale; // point under the cursor
+    const next = Math.min(8, Math.max(1, scale * Math.exp(-e.deltaY * 0.0015)));
+    x += px * (scale - next);
+    y += py * (scale - next);
+    scale = next;
+    if (scale === 1) x = y = 0;
+    apply();
+  }, { passive: false });
+  el.addEventListener("pointerdown", (e) => {
+    if (scale === 1 || e.button !== 0 || e.target.closest(".mark, .compare__handle")) return;
+    const start = { px: e.clientX, py: e.clientY, x, y };
+    el.setPointerCapture(e.pointerId);
+    const move = (ev) => { x = start.x + ev.clientX - start.px; y = start.y + ev.clientY - start.py; apply(); };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", () => el.removeEventListener("pointermove", move), { once: true });
+  });
+  el.addEventListener("dblclick", () => { scale = 1; x = y = 0; apply(); });
+}
+
 function frame(w, h_, ...children) {
   const r = w && h_ ? w / h_ : 16 / 9;
   return h("div", {
@@ -166,8 +196,10 @@ export function Stage() {
       content = [h("img", { src: p.url, alt: t("view.original") }),
         marks(p.faces, { selected: s.selected, onPick: running ? null : A.toggleFace })];
     }
-    replace(canvas, frame(p.w, p.h, content,
-      running && h("div", { class: "veil" }, h("div", { class: "veil__box" }, icon("loader", 16, "spinner"), t(stageKey(s.job), { name: s.job.detail })))));
+    const f = frame(p.w, p.h, content,
+      running && h("div", { class: "veil" }, h("div", { class: "veil__box" }, icon("loader", 16, "spinner"), t(stageKey(s.job), { name: s.job.detail }))));
+    replace(canvas, f);
+    zoomable(f);
   }
 
   function videoToolbar(s) {
