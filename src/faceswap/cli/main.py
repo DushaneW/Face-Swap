@@ -35,6 +35,8 @@ def _settings(args: argparse.Namespace):
         override["enhancer"] = None if args.enhancer == "none" else args.enhancer
     if args.occlusion:
         override["occlusion"] = True
+    if args.det_size:
+        override["det_size"] = args.det_size
     return preset(args.quality, **override)
 
 
@@ -238,6 +240,7 @@ def _add_quality_args(p: argparse.ArgumentParser) -> None:
     )
     p.add_argument("--enhancer", choices=["none", "gfpgan", "codeformer", "gpen"], help="override the preset")
     p.add_argument("--occlusion", action="store_true", help="keep hands/objects in front of the face")
+    p.add_argument("--det-size", type=int, metavar="PX", help="detector input size, 1024+ finds small faces")
     p.add_argument("--no-watermark", action="store_true", help="omit the AI badge (metadata is still written)")
 
 

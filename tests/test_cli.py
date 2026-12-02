@@ -80,3 +80,10 @@ def test_batch_skips_images_without_faces(real_config, data_dir, tmp_path, frame
     )
     assert code == 0
     assert [p.name for p in (tmp_path / "out").iterdir()] == ["face_faceswap.png"]
+
+
+def test_settings_from_flags():
+    from faceswap.cli.main import _settings
+
+    args = build_parser().parse_args(["swap", "-s", "a.jpg", "-t", "b.jpg", "-o", "c.png", "--det-size", "1024"])
+    assert _settings(args).det_size == 1024
