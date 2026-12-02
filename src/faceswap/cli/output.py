@@ -71,14 +71,22 @@ class Bar:
         if now - self._last < 0.1 and frac < 1:
             return
         self._last = now
-        width = max(10, min(40, shutil.get_terminal_size().columns - 50))
+        width = max(10, min(40, shutil.get_terminal_size().columns - 60))
         filled = int(width * min(max(frac, 0), 1))
         bar = _FULL * filled + _EMPTY * (width - filled)
-        sys.stdout.write(f"\r{self.label:<18} {bar} {frac * 100:5.1f}%  {info}\033[K")
+        eta = self.eta(frac)
+        sys.stdout.write(f"\r{self.label:<18} {bar} {frac * 100:5.1f}%  {info}{f'  ETA {eta}' if eta else ''}\033[K")
         sys.stdout.flush()
 
+    def eta(self, frac: float) -> str:
+        elapsed = time.perf_counter() - self.start
+        if frac < 0.02 or frac >= 1 or elapsed < 1:
+            return ""
+        left = int(elapsed * (1 - frac) / frac)
+        return f"{left // 60}:{left % 60:02d}"
+
     def progress(self, frac: float, text: str = "") -> None:
-        self.update(frac)
+        self.update(frac, text.split(" ", 1)[-1])  # "file.onnx 12/265 MB" -> "12/265 MB"
 
     def done(self) -> None:
         if self.tty:
