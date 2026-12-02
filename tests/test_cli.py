@@ -2,7 +2,7 @@ import cv2
 import pytest
 
 from faceswap import __version__
-from faceswap.cli.main import build_parser, main
+from faceswap.cli.main import _settings, build_parser, main
 
 
 def test_version(capsys):
@@ -83,7 +83,7 @@ def test_batch_skips_images_without_faces(real_config, data_dir, tmp_path, frame
 
 
 def test_settings_from_flags():
-    from faceswap.cli.main import _settings
-
-    args = build_parser().parse_args(["swap", "-s", "a.jpg", "-t", "b.jpg", "-o", "c.png", "--det-size", "1024"])
-    assert _settings(args).det_size == 1024
+    argv = ["swap", "-s", "a.jpg", "-t", "b.jpg", "-o", "c.png", "--det-size", "1024", "--keep-mouth"]
+    settings = _settings(build_parser().parse_args(argv))
+    assert settings.det_size == 1024
+    assert settings.keep_mouth
