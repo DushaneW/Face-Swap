@@ -26,3 +26,4 @@ htmlcov/
 # local
 .claude/
 faceswap.toml
+/promo/
