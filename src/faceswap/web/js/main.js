@@ -47,6 +47,9 @@ async function main() {
 
   setInterval(() => { if (document.visibilityState === "visible" && store.get().job?.state !== "running") A.refreshStatus(); }, 15000);
   window.addEventListener("online", A.refreshStatus);
+  window.addEventListener("beforeunload", (e) => {
+    if (store.get().job?.state === "running" || store.get().live.running) e.preventDefault();
+  });
   document.title = `Face Swap · ${t(`mode.${store.get().mode}`)}`;
   store.subscribe((s, c) => { if (c.includes("mode")) document.title = `Face Swap · ${t(`mode.${s.mode}`)}`; });
 }
