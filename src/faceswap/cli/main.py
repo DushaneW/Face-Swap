@@ -228,37 +228,44 @@ def cmd_doctor(args: argparse.Namespace, cfg: AppConfig) -> int:
     from faceswap.models import REQUIRED, ModelStore, available_devices, default_device
     from faceswap.server.context import gpu_name
 
-    problems = 0
-    ok(f"Face Swap {__version__}, Python {platform.python_version()}, {platform.system()} {platform.release()}")
-    ok(f"onnxruntime {ort.__version__}: {', '.join(available_devices())} (default {default_device()})")
+    checks: list[dict] = []
+
+    def check(name: str, passed: bool, detail: str, *, blocking: bool = False) -> None:
+        checks.append({"check": name, "ok": passed, "blocking": blocking and not passed, "detail": detail})
+
+    check("version", True, f"Face Swap {__version__}, Python {platform.python_version()}, {platform.system()}")
+    check("runtime", True, f"onnxruntime {ort.__version__}: {', '.join(available_devices())}")
     gpu = gpu_name()
-    (ok if gpu else warn)(f"GPU: {gpu or 'no NVIDIA GPU detected (DirectML / CPU will be used)'}")
+    check("gpu", bool(gpu), gpu or "no NVIDIA GPU detected, DirectML or CPU will be used")
     if default_device() == "cpu":
-        warn("running on CPU: photos work, video is slow, live mode is not usable")
+        check("device", False, "running on CPU: photos work, video is slow, live mode is not usable")
     ff = ffmpeg_path()
+    check("ffmpeg", bool(ff), ff or "not found: videos are written without audio", blocking=True)
     if ff:
-        ok(f"ffmpeg: {ff}")
-        (ok if ffprobe_path() else warn)(f"ffprobe: {ffprobe_path() or 'missing (rotation metadata ignored)'}")
-        enc = usable_encoders()
-        ok(f"video encoders: {', '.join(enc) or 'none'}; auto picks {pick_encoder()}")
-    else:
-        problems += 1
-        warn("ffmpeg not found: videos will be written without audio (install ffmpeg and add it to PATH)")
+        check("ffprobe", bool(ffprobe_path()), ffprobe_path() or "missing: rotation metadata is ignored")
+        check("encoders", True, f"{', '.join(usable_encoders()) or 'none'}; auto picks {pick_encoder()}")
     store = ModelStore(cfg.models_path)
     missing = store.missing(REQUIRED)
-    if missing:
-        problems += 1
-        warn(f"missing required models: {', '.join(missing)} (run: faceswap models download)")
-    else:
-        ok(f"required models present in {store.root}")
+    check(
+        "models",
+        not missing,
+        f"missing {', '.join(missing)} (run: faceswap models download)" if missing else str(store.root),
+        blocking=True,
+    )
     if args.deep:
         from faceswap.pipeline import Engine
 
         engine = Engine(cfg)
         for key in [k for k in REQUIRED if store.is_present(k)]:
-            session = engine.pool.get(key)
-            ok(f"{key}: loads on {session.get_providers()[0]}")
-    return 1 if problems else 0
+            check(f"load {key}", True, engine.pool.get(key).get_providers()[0])
+
+    healthy = not any(c["blocking"] for c in checks)
+    if args.json:
+        print(json.dumps({"ok": healthy, "checks": checks}, indent=2))
+    else:
+        for c in checks:
+            (ok if c["ok"] else warn)(f"{c['check']}: {c['detail']}")
+    return 0 if healthy else 1
 
 
 def cmd_benchmark(args: argparse.Namespace, cfg: AppConfig) -> int:
@@ -358,6 +365,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     d = sub.add_parser("doctor", help="diagnose GPU, ffmpeg and model setup")
     d.add_argument("--deep", action="store_true", help="also load every required model")
+    d.add_argument("--json", action="store_true")
     d.set_defaults(func=cmd_doctor)
 
     bm = sub.add_parser("benchmark", help="time each pipeline stage on this machine")

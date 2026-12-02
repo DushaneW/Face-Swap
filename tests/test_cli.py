@@ -203,3 +203,11 @@ def test_models_list_json(tmp_path, capsys):
     swapper = next(i for i in items if i["key"] == "inswapper_128_fp16")
     assert swapper["required"] is True
     assert swapper["present"] is False
+
+
+def test_doctor_json_reports_missing_models(tmp_path, capsys):
+    assert main(["--models-dir", str(tmp_path), "doctor", "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    models = next(c for c in report["checks"] if c["check"] == "models")
+    assert report["ok"] is False
+    assert models["blocking"] is True
