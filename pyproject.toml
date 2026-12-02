@@ -25,6 +25,7 @@ classifiers = [
   "Topic :: Multimedia :: Graphics",
   "Topic :: Multimedia :: Video",
   "Topic :: Scientific/Engineering :: Image Recognition",
+  "Typing :: Typed",
 ]
 dependencies = [
   "numpy>=1.26",
