@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import shutil
+import struct
+import zlib
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -45,3 +48,18 @@ def has_ffmpeg() -> bool:
     if not ffmpeg_path() or not shutil.which("ffprobe"):
         pytest.skip("ffmpeg/ffprobe not installed")
     return True
+
+
+@pytest.fixture(scope="session")
+def png_bomb() -> Callable[[int, int], bytes]:
+    """A tiny PNG whose header claims a huge size (a decompression bomb)."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    def make(width: int, height: int) -> bytes:
+        ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+        idat = zlib.compress(b"\x00" * 1024)
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+
+    return make

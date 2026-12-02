@@ -219,3 +219,26 @@ def test_config_shows_overrides(tmp_path, capsys, monkeypatch):
     values = json.loads(capsys.readouterr().out)
     assert values["video_quality"] == 23
     assert values["models_dir"] == str(tmp_path)
+
+
+@pytest.mark.models
+def test_batch_survives_an_oversized_image(real_config, data_dir, tmp_path, png_bomb):
+    inputs = tmp_path / "in"
+    inputs.mkdir()
+    (inputs / "a.jpg").write_bytes((data_dir / "mona_lisa.jpg").read_bytes())
+    (inputs / "bomb.png").write_bytes(png_bomb(30_000, 30_000))
+    argv = [
+        "--models-dir",
+        str(real_config.models_path),
+        "batch",
+        "-s",
+        str(data_dir / "pearl_earring.jpg"),
+        "-i",
+        str(inputs),
+        "-o",
+        str(tmp_path / "out"),
+        "--quality",
+        "fast",
+    ]
+    assert main(argv) == 0
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["a_faceswap.png"]

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,23 +36,20 @@ def run_batch(
     suffix: str = "_faceswap",
     fmt: str = ".png",
     root: Path | None = None,
-    on_item: Callable[[BatchItem], None] | None = None,
 ) -> Iterator[BatchItem]:
     for path in inputs:
         rel = path.relative_to(root).parent if root else Path()
         target = out_dir / rel / f"{path.stem}{suffix}{fmt}"
         item = BatchItem(path, None, 0)
-        frame = read_image(path)
-        if frame is None:
-            item.error = "unreadable"
-        else:
-            try:
+        try:
+            frame = read_image(path)
+            if frame is None:
+                item.error = "unreadable"
+            else:
                 out, n = engine.swap_image(frame, identity, settings)
                 item.output, item.faces = write_image(out, target), n
-            except FaceSwapError as exc:
-                item.error = exc.code
+        except FaceSwapError as exc:
+            item.error = exc.code
         if item.error:
             log.info("%s: %s", path.name, item.error)
-        if on_item:
-            on_item(item)
         yield item
