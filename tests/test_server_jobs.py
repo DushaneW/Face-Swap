@@ -1,0 +1,51 @@
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from faceswap.pipeline import Engine
+from faceswap.server import create_app
+
+pytestmark = pytest.mark.models
+
+
+@pytest.fixture(scope="module")
+def client(real_config, tmp_path_factory):
+    app = create_app(Engine(real_config), workdir=tmp_path_factory.mktemp("work"))
+    with TestClient(app) as c:
+        yield c
+
+
+def _upload(client, url, path, field="file"):
+    with open(path, "rb") as fh:
+        return client.post(url, files=[(field, (path.name, fh, "image/jpeg"))])
+
+
+def _wait(client, job, timeout=60):
+    deadline = time.time() + timeout
+    while job["state"] == "running" and time.time() < deadline:
+        time.sleep(0.2)
+        job = client.get(f"/api/jobs/{job['id']}").json()
+    return job
+
+
+def test_photo_job(client, data_dir):
+    session = _upload(client, "/api/sources", data_dir / "pearl_earring.jpg", "files").json()
+    assert session["identity"] == 1
+    session = _upload(client, "/api/photo", data_dir / "mona_lisa.jpg").json()
+    assert len(session["photo"]["faces"]) == 1
+    client.post("/api/consent", json={"accepted": True})
+
+    job = client.post("/api/jobs/photo", json={"selected": [0], "settings": {"enhancer": None, "boost": 1}}).json()
+    job = _wait(client, job)
+    assert job["state"] == "done", job
+    assert job["result"]["faces"] == 1
+
+    png = client.get(job["result"]["url"])
+    assert png.status_code == 200
+    assert png.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_invalid_settings_are_rejected(client):
+    r = client.post("/api/jobs/photo", json={"selected": [0], "settings": {"boost": 3}})
+    assert r.json() == {"error": "bad_settings"}
