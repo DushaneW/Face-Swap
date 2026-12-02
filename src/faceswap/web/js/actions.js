@@ -110,7 +110,7 @@ export async function setVideo(file) {
   store.set((s) => ({ uploads: { ...s.uploads, video: true } }));
   try {
     const session = await api.setVideo(file);
-    store.set({ session, videoResult: null, videoView: "result", picking: false, pickFrame: null, maxSeconds: 0 });
+    store.set({ session, videoResult: null, videoView: "result", picking: false, pickFrame: null, startSeconds: 0, maxSeconds: 0 });
   } catch (e) { toastError(e); }
   finally { store.set((s) => ({ uploads: { ...s.uploads, video: false } })); }
 }
@@ -167,7 +167,7 @@ export async function renderVideo() {
   if (!(await ensureConsent())) return;
   const videoUrl = s.session.video.url;
   try {
-    const done = await follow(await api.renderVideo(s.videoMode, s.maxSeconds, s.settings), (job) => store.set({ job }), 400);
+    const done = await follow(await api.renderVideo(s.videoMode, s.startSeconds, s.maxSeconds, s.settings), (job) => store.set({ job }), 400);
     if (done.result) {
       store.set({ videoResult: { ...done.result, of: videoUrl, elapsed: done.elapsed }, videoView: "result" });
       if (done.result.partial) toast({ title: t("status.cancelled"), body: t("status.doneVideo", { frames: done.result.frames, s: `${done.elapsed.toFixed(1)} s` }) });

@@ -146,10 +146,17 @@ function VideoTarget() {
           icon("crosshair", 14), t("video.pick")));
 
     const dur = Math.max(1, Math.floor(v.duration));
-    const range = slider({
-      label: t("video.range"), min: 0, max: dur, step: 1, value: Math.min(s.maxSeconds, dur),
-      format: (x) => (x === 0 || x >= dur ? t("video.rangeAll") : t("video.rangeFirst", { s: fmtTime(x, false) })),
-      onChange: (x) => store.set({ maxSeconds: x >= dur ? 0 : x }),
+    const start = Math.min(s.startSeconds, dur - 1);
+    const left = dur - start;
+    const startSlider = slider({
+      label: t("video.start"), min: 0, max: dur - 1, step: 1, value: start,
+      format: (x) => fmtTime(x, false),
+      onChange: (x) => store.set({ startSeconds: x, maxSeconds: 0 }),
+    });
+    const lengthSlider = slider({
+      label: t("video.length"), min: 1, max: left, step: 1, value: s.maxSeconds ? Math.min(s.maxSeconds, left) : left,
+      format: (x) => (x >= left ? t("video.toEnd") : fmtTime(x, false)),
+      onChange: (x) => store.set({ maxSeconds: x >= left ? 0 : x }),
     });
 
     replace(body,
@@ -161,11 +168,11 @@ function VideoTarget() {
       h("div", { class: "field" }, h("span", { class: "field__label" }, t("video.who")), who.el),
       refBlock,
       s.videoMode === "reference" && s.picking && h("span", { class: "field__note" }, t("video.pickHint")),
-      range.el);
+      startSlider.el, lengthSlider.el);
   }
   return {
     el, update,
-    key: (s) => JSON.stringify([s.session.video?.url, s.uploads.video, s.videoMode, s.session.reference, s.picking]),
+    key: (s) => JSON.stringify([s.session.video?.url, s.uploads.video, s.videoMode, s.session.reference, s.picking, s.startSeconds]),
   };
 }
 

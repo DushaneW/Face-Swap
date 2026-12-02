@@ -57,8 +57,9 @@ const S = {
   "video.refSet": ["Wzór z {t}", "Reference from {t}"],
   "video.refNone": ["Nie wskazano osoby", "No person picked"],
   "video.range": ["Zakres", "Range"],
-  "video.rangeAll": ["Całe wideo", "Whole video"],
-  "video.rangeFirst": ["Pierwsze {s}", "First {s}"],
+  "video.start": ["Początek", "Start"],
+  "video.length": ["Długość", "Length"],
+  "video.toEnd": ["Do końca", "To the end"],
   "video.fps": ["{n} kl/s", "{n} fps"],
 
   // live

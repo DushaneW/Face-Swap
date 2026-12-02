@@ -30,6 +30,7 @@ class PhotoJobIn(BaseModel):
 
 class VideoJobIn(BaseModel):
     mode: Literal["all", "largest", "reference"] = "all"
+    start: float = Field(0, ge=0)
     max_seconds: float = Field(0, ge=0)
     settings: dict[str, Any] = Field(default_factory=dict)
 

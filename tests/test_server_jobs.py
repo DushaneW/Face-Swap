@@ -1,5 +1,7 @@
 import time
 
+import cv2
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -64,6 +66,22 @@ def test_detector_size_is_kept_for_the_job(client, data_dir):
         session = client.post("/api/photo?size=1024", files={"file": ("m.jpg", fh, "image/jpeg")}).json()
     assert session["photo"]["det_size"] == 1024
     assert client.post("/api/photo/detect", json={"threshold": 0.5, "size": 1000}).status_code == 422
+
+
+def test_video_job_renders_the_requested_segment(client, data_dir, tmp_path, has_ffmpeg):
+    clip = tmp_path / "clip.mp4"
+    face = cv2.imread(str(data_dir / "mona_lisa.jpg"))
+    writer = cv2.VideoWriter(str(clip), cv2.VideoWriter.fourcc(*"mp4v"), 25, (480, 480))
+    for i in range(50):
+        writer.write(np.roll(face, i, axis=1))
+    writer.release()
+    with open(clip, "rb") as fh:
+        assert client.post("/api/video", files={"file": ("clip.mp4", fh, "video/mp4")}).status_code == 200
+
+    body = {"mode": "all", "start": 1.0, "max_seconds": 0.4, "settings": {"boost": 1, "enhancer": None}}
+    job = _wait(client, client.post("/api/jobs/video", json=body).json())
+    assert job["state"] == "done", job
+    assert job["result"]["frames"] == 10
 
 
 def test_invalid_settings_are_rejected(client):

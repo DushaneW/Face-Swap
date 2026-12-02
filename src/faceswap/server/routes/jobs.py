@@ -115,6 +115,7 @@ def video(body: VideoJobIn, c: AppContext = Depends(ctx), s: Session = Depends(s
             identity,
             settings,
             reference=reference,
+            start=body.start,
             max_seconds=body.max_seconds or None,
             on_progress=progress,
             should_stop=lambda: job.cancel,

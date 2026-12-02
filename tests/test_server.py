@@ -123,6 +123,12 @@ def test_unknown_job(client):
     assert client.get("/api/jobs/doesnotexist").status_code == 404
 
 
+def test_video_job_rejects_a_negative_start(client):
+    client.post("/api/consent", json={"accepted": True})
+    r = client.post("/api/jobs/video", json={"mode": "all", "start": -1, "max_seconds": 0, "settings": {}})
+    assert r.status_code == 422
+
+
 def test_status_lists_presets(client):
     presets = client.get("/api/status").json()["presets"]
     assert set(presets) == {"fast", "balanced", "best"}

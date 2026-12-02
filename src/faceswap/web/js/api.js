@@ -62,7 +62,7 @@ export const api = {
   clearReference: () => request("DELETE", "/api/video/reference"),
 
   swapPhoto: (selected, settings) => request("POST", "/api/jobs/photo", { selected, settings }),
-  renderVideo: (mode, max_seconds, settings) => request("POST", "/api/jobs/video", { mode, max_seconds, settings }),
+  renderVideo: (mode, start, max_seconds, settings) => request("POST", "/api/jobs/video", { mode, start, max_seconds, settings }),
   downloadModels: (scope) => request("POST", "/api/jobs/models", { scope }),
   job: (id) => request("GET", `/api/jobs/${id}`),
   cancel: (id) => request("POST", `/api/jobs/${id}/cancel`),

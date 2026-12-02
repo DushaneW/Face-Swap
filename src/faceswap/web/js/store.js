@@ -46,6 +46,7 @@ export const store = createStore({
   photoView: "compare",
   videoView: "result",
   videoMode: storage.get("videoMode", "all"),
+  startSeconds: 0,
   maxSeconds: 0,
   picking: false,                  // video: picking reference person
   pickFrame: null,                 // {t, image, faces}
