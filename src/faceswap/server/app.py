@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import shutil
 import tempfile
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -20,10 +23,22 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 def create_app(engine: Engine, config: AppConfig | None = None, *, workdir: Path | None = None) -> FastAPI:
     config = config or engine.config
-    app = FastAPI(
-        title="Face Swap", version=__version__, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json"
-    )
     root = workdir or Path(tempfile.mkdtemp(prefix="faceswap_"))
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        if workdir is None:  # uploads and results only live as long as the server
+            shutil.rmtree(root, ignore_errors=True)
+
+    app = FastAPI(
+        title="Face Swap",
+        version=__version__,
+        docs_url="/api/docs",
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+        lifespan=lifespan,
+    )
     app.state.ctx = AppContext(engine=engine, config=config, sessions=SessionStore(root), gpu=gpu_name())
 
     @app.exception_handler(ApiError)

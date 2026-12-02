@@ -94,6 +94,21 @@ def test_upload_limit_applies_to_photos(tmp_config, tmp_path):
     assert r.json() == {"error": "too_large"}
 
 
+def test_temporary_files_are_removed_on_shutdown(tmp_config):
+    app = create_app(Engine(tmp_config))
+    root = app.state.ctx.sessions.root
+    with TestClient(app) as c:
+        c.post("/api/sources", files=[("files", ("a.png", io.BytesIO(_png()), "image/png"))])
+        assert any(root.rglob("*.png"))
+    assert not root.exists()
+
+
+def test_given_workdir_is_kept(tmp_config, tmp_path):
+    with TestClient(create_app(Engine(tmp_config), workdir=tmp_path / "work")) as c:
+        c.get("/api/status")
+    assert any((tmp_path / "work").iterdir())
+
+
 def test_bad_device(client):
     assert client.post("/api/device", json={"device": "quantum"}).json() == {"error": "bad_device"}
 
