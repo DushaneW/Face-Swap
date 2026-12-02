@@ -72,4 +72,4 @@ jobs:
       - name: Syntax-check ES modules
         run: for f in $(find src/faceswap/web/js -name '*.js'); do node --check "$f"; done
       - name: Unit tests
-        run: node --test tests/js/
+        run: node --test tests/js/*.test.mjs
