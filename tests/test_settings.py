@@ -49,6 +49,12 @@ def test_presets_build(name):
     assert isinstance(preset(name), Settings)
 
 
+def test_presets_set_the_same_keys():
+    # switching presets in the UI must fully replace the previous one
+    keys = {name: set(values) - {"enhancer_strength", "codeformer_fidelity"} for name, values in PRESETS.items()}
+    assert keys["fast"] == keys["balanced"] == keys["best"]
+
+
 def test_unknown_preset():
     with pytest.raises(KeyError):
         preset("ultra")

@@ -94,8 +94,8 @@ class Settings:
 
 
 PRESETS: dict[str, dict[str, Any]] = {
-    "fast": {"boost": 1, "enhancer": None},
-    "balanced": {"boost": 2, "enhancer": "gfpgan", "enhancer_strength": 0.7},
+    "fast": {"boost": 1, "enhancer": None, "occlusion": False},
+    "balanced": {"boost": 2, "enhancer": "gfpgan", "enhancer_strength": 0.7, "occlusion": False},
     "best": {"boost": 4, "enhancer": "codeformer", "codeformer_fidelity": 0.7, "occlusion": True},
     "live": {"boost": 1, "enhancer": None, "watermark": False},
 }

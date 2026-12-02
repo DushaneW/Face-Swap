@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 
 from faceswap import __version__
 from faceswap.models import MODELS, available_devices
+from faceswap.pipeline.settings import PRESETS
 from faceswap.server.context import ApiError, AppContext, ctx, session
 from faceswap.server.schemas import ConsentIn, DeviceIn
 from faceswap.server.state import Session
@@ -35,6 +36,7 @@ def status(c: AppContext = Depends(ctx), s: Session = Depends(session)) -> dict:
             for k, m in MODELS.items()
         ],
         "downloading": downloading.id if downloading else None,
+        "presets": {name: values for name, values in PRESETS.items() if name != "live"},
         "session": s.public(),
     }
 

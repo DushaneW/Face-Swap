@@ -113,6 +113,11 @@ const S = {
 
   // inspector
   "insp.swap": ["Zamiana", "Swap"],
+  "insp.preset": ["Preset", "Preset"],
+  "insp.presetNote": ["Ustawia rozdzielczość, wyostrzanie i maski naraz.", "Sets resolution, enhancement and masks in one go."],
+  "preset.fast": ["Szybki", "Fast"],
+  "preset.balanced": ["Zbalansowany", "Balanced"],
+  "preset.best": ["Najlepszy", "Best"],
   "insp.quality": ["Rozdzielczość zamiany", "Swap resolution"],
   "q.fast": ["Szybka", "Fast"],
   "q.balanced": ["Średnia", "Balanced"],

@@ -24,7 +24,17 @@ export function Inspector() {
     onChange: (v) => setSetting("boost", v),
   });
   const qualityNote = h("span", { class: "field__note" }, t("insp.qualityNote"));
+  const presets = () => store.get().status?.presets || {};
+  const presetSeg = segmented({
+    block: true, label: t("insp.preset"), value: null,
+    options: ["fast", "balanced", "best"].map((name) => ({ value: name, label: t(`preset.${name}`) })),
+    onChange: (name) => { const p = presets()[name]; if (p) store.set((s) => ({ settings: { ...s.settings, ...p } })); },
+  });
+  const activePreset = (st) =>
+    Object.entries(presets()).find(([, p]) => Object.entries(p).every(([k, v]) => st[k] === v))?.[0] ?? null;
   const gSwap = group({ id: "swap", title: t("insp.swap"), children: [
+    h("div", { class: "field" }, h("span", { class: "field__label" }, t("insp.preset")), presetSeg.el,
+      h("span", { class: "field__note" }, t("insp.presetNote"))),
     h("div", { class: "field" }, h("span", { class: "field__label" }, t("insp.quality")), quality.el, qualityNote),
   ] });
 
@@ -134,6 +144,7 @@ export function Inspector() {
   let actionKey = "";
   function update(s, changed) {
     const st = s.settings;
+    presetSeg.set(activePreset(st));
     if (changed.includes("settings") || !actionKey) {
       quality.set(st.boost);
       enhancer.set(st.enhancer || "none");

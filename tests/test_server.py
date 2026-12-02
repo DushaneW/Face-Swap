@@ -121,3 +121,9 @@ def test_bad_device(client):
 
 def test_unknown_job(client):
     assert client.get("/api/jobs/doesnotexist").status_code == 404
+
+
+def test_status_lists_presets(client):
+    presets = client.get("/api/status").json()["presets"]
+    assert set(presets) == {"fast", "balanced", "best"}
+    assert presets["best"]["boost"] == 4
