@@ -1,5 +1,6 @@
 import functools
 import http.server
+import json
 import threading
 import zlib
 from pathlib import Path
@@ -102,3 +103,20 @@ def test_offline_mode_never_downloads(tmp_path: Path):
     with pytest.raises(ModelError) as exc:
         ModelStore(tmp_path, offline=True).ensure("scrfd_2.5g")
     assert exc.value.code == "models_missing"
+
+
+def test_remove_and_clean(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    data = b"x" * 100
+    _fake_model(monkeypatch, data)
+    store = ModelStore(tmp_path)
+    store.path("fake").write_bytes(data)
+    assert store.verify("fake")
+    (tmp_path / "other.onnx.part").write_bytes(b"half")
+    (tmp_path / "inswapper_emap.npy").write_bytes(b"cache")
+
+    assert [p.name for p in sorted(store.clean())] == ["inswapper_emap.npy", "other.onnx.part"]
+    assert store.is_present("fake")
+    assert store.remove("fake")
+    assert not store.is_present("fake")
+    assert "fake" not in json.loads((tmp_path / ".verified.json").read_text())
+    assert not store.remove("fake")

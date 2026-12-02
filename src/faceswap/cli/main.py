@@ -211,7 +211,20 @@ def cmd_models(args: argparse.Namespace, cfg: AppConfig) -> int:
         table(["model", "role", "size", "", "status", "license"], rows)
         print(f"\n{store.root}  ({store.disk_usage_mb()} MB on disk)")
         return 0
+    if args.action == "clean":
+        ok(f"removed {len(store.clean())} leftover file(s) from {store.root}")
+        return 0
     keys = list(REQUIRED) if args.which == "required" else list(MODELS) if args.which == "all" else [args.which]
+    if args.which not in ("required", "all") and args.which not in MODELS:
+        raise SystemExit(error(f"unknown model '{args.which}', expected one of: {', '.join(MODELS)}"))
+    if args.action == "remove":
+        if args.which in ("required", "all"):
+            raise SystemExit(error("name the model to remove, e.g. faceswap models remove codeformer"))
+        if MODELS[args.which].required:
+            warn(f"{args.which} is required and will be downloaded again on next use")
+        removed = store.remove(args.which)
+        (ok if removed else warn)(f"{args.which}: {'removed' if removed else 'not downloaded'}")
+        return 0
     if args.action == "download":
         for key in store.missing(keys):
             bar = Bar(key)
@@ -382,7 +395,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_batch)
 
     m = sub.add_parser("models", help="list, download or verify models")
-    m.add_argument("action", choices=["list", "download", "verify"])
+    m.add_argument("action", choices=["list", "download", "verify", "remove", "clean"])
     m.add_argument("which", nargs="?", default="required", help="required | all | <model key>")
     m.add_argument("--json", action="store_true", help="list: machine-readable output")
     m.set_defaults(func=cmd_models)

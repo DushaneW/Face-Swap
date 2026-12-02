@@ -269,3 +269,8 @@ def test_batch_skip_existing(real_config, data_dir, tmp_path, capsys):
     assert main(argv) == 0
     assert out.stat().st_mtime_ns == first
     assert "0 done, 1 already there" in capsys.readouterr().out
+
+
+def test_unknown_model_is_a_clear_error(tmp_path):
+    with pytest.raises(SystemExit, match="unknown model 'nope'"):
+        main(["--models-dir", str(tmp_path), "models", "download", "nope"])

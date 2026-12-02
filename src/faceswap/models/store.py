@@ -56,6 +56,24 @@ class ModelStore:
     def missing(self, keys: Iterable[str]) -> list[str]:
         return [k for k in keys if not self.is_present(k)]
 
+    def remove(self, key: str) -> bool:
+        path = self.path(key)
+        if not path.is_file():
+            return False
+        path.unlink()
+        with self._lock:
+            ledger = self._ledger()
+            if ledger.pop(key, None) is not None:
+                self._ledger_path.write_text(json.dumps(ledger, indent=1))
+        return True
+
+    def clean(self) -> list[Path]:
+        """Delete interrupted downloads and derived caches; models are kept."""
+        junk = [*self.root.glob("*.part"), *self.root.glob("*.npy")]
+        for path in junk:
+            path.unlink()
+        return junk
+
     def disk_usage_mb(self) -> int:
         return sum(self.path(k).stat().st_size for k in MODELS if self.is_present(k)) >> 20
 
