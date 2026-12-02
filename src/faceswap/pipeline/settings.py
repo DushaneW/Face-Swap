@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import dataclasses
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal
 
-from faceswap.models.registry import ENHANCER_MODELS
+from faceswap.models.registry import ENHANCER_MODELS, REQUIRED
 from faceswap.processors.masks import DEFAULT_REGIONS, PARSER_REGIONS
 
 TargetMode = Literal["all", "largest", "selected", "reference"]
@@ -27,7 +27,6 @@ class Settings:
     codeformer_fidelity: float = 0.7
     watermark: bool = True
     smoothing: float = 0.6  # 0 = off
-    extra: dict[str, Any] = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
         self.validate()
@@ -57,7 +56,7 @@ class Settings:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None, **override: Any) -> Settings:
-        names = {f.name for f in dataclasses.fields(cls)} - {"extra"}
+        names = {f.name for f in dataclasses.fields(cls)}
         values = {k: v for k, v in (data or {}).items() if k in names}
         if values.get("enhancer") in ("", "none", "off"):
             values["enhancer"] = None
@@ -69,13 +68,9 @@ class Settings:
         return cls(**values)
 
     def to_dict(self) -> dict[str, Any]:
-        d = dataclasses.asdict(self)
-        d.pop("extra")
-        return d
+        return dataclasses.asdict(self)
 
     def required_models(self) -> list[str]:
-        from faceswap.models.registry import REQUIRED
-
         keys = list(REQUIRED)
         if self.occlusion:
             keys.append("xseg_1")
