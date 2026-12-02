@@ -2,7 +2,7 @@ import subprocess
 
 import numpy as np
 
-from faceswap.media.ffmpeg import VideoWriter, ffmpeg_path, iter_frames, probe
+from faceswap.media.ffmpeg import VideoInfo, VideoWriter, ffmpeg_path, iter_frames, probe
 
 
 def _make_clip(path, seconds=1, size="320x240", fps=25):
@@ -56,3 +56,14 @@ def test_write_roundtrip_keeps_audio_and_count(tmp_path, has_ffmpeg):
     result = probe(out)
     assert result.frames == info.frames
     assert result.has_audio
+
+
+def test_odd_frame_size_is_padded(tmp_path, has_ffmpeg):
+    info = VideoInfo(width=321, height=241, fps=25, frames=5, duration=0.2, has_audio=False)
+    out = tmp_path / "odd.mp4"
+    with VideoWriter(out, info, encoder="libx264") as writer:
+        for _ in range(5):
+            writer.write(np.zeros((241, 321, 3), np.uint8))
+    result = probe(out)
+    assert (result.width, result.height) == (322, 242)
+    assert result.frames == 5

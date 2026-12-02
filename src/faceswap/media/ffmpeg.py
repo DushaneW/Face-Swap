@@ -268,6 +268,8 @@ class VideoWriter:
                 "192k",
                 "-shortest",
             ]
+        if info.width % 2 or info.height % 2:  # yuv420p needs even dimensions
+            cmd += ["-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2"]
         cmd += [
             "-c:v",
             self.encoder,
