@@ -109,6 +109,7 @@ const S = {
   "stat.speed": ["prędkość", "speed"],
   "stat.latency": ["opóźnienie", "latency"],
   "stat.faces": ["twarze", "faces"],
+  "stat.encoder": ["enkoder", "encoder"],
   "stat.frames": ["klatki", "frames"],
 
   // inspector

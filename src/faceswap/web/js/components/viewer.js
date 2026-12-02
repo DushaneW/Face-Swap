@@ -359,7 +359,7 @@ export function Stage() {
     }
     if (s.mode === "video" && s.session.video) {
       const r = s.videoResult && s.videoResult.of === s.session.video.url ? s.videoResult : null;
-      if (r) st.push([t("stat.frames"), String(r.frames)], ["mp4", fmtBytes(r.bytes)]);
+      if (r) st.push([t("stat.frames"), String(r.frames)], ["mp4", fmtBytes(r.bytes)], [t("stat.encoder"), r.encoder]);
     }
     if (s.mode === "live" && s.live.running) {
       dot = "dot--busy"; text = t("live.running");
