@@ -104,6 +104,9 @@ class SessionPool:
                 self._sessions[sk] = session
             return self._sessions[sk]
 
+    def loaded(self) -> list[str]:
+        return [key for key, device in self._sessions if device == self.device]
+
     def warmup(self, keys: list[str]) -> None:
         for key in keys:
             self.get(key)

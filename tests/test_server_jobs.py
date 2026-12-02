@@ -16,6 +16,15 @@ def client(real_config, tmp_path_factory):
         yield c
 
 
+def test_models_are_warmed_up_at_startup(real_config, tmp_path):
+    engine = Engine(real_config)
+    with TestClient(create_app(engine, workdir=tmp_path)):
+        deadline = time.time() + 30
+        while len(engine.pool.loaded()) < 5 and time.time() < deadline:
+            time.sleep(0.1)
+    assert set(engine.pool.loaded()) >= {"scrfd_2.5g", "inswapper_128_fp16", "bisenet_resnet_34"}
+
+
 def _upload(client, url, path, field="file"):
     with open(path, "rb") as fh:
         return client.post(url, files=[(field, (path.name, fh, "image/jpeg"))])

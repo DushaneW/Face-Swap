@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from faceswap import __version__
 from faceswap.core.config import AppConfig
 from faceswap.core.errors import FaceSwapError
+from faceswap.models import REQUIRED
 from faceswap.pipeline.engine import Engine
 from faceswap.server.context import COOKIE, ApiError, AppContext, gpu_name
 from faceswap.server.routes import ROUTERS
@@ -27,12 +29,17 @@ CSP = (
 )
 
 
-def create_app(engine: Engine, config: AppConfig | None = None, *, workdir: Path | None = None) -> FastAPI:
+def create_app(
+    engine: Engine, config: AppConfig | None = None, *, workdir: Path | None = None, warmup: bool = True
+) -> FastAPI:
     config = config or engine.config
     root = workdir or Path(tempfile.mkdtemp(prefix="faceswap_"))
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        if warmup:  # loading sessions and initialising CUDA takes seconds; do it before the first click
+            present = [k for k in REQUIRED if engine.store.is_present(k)]
+            threading.Thread(target=engine.pool.warmup, args=(present,), name="faceswap-warmup", daemon=True).start()
         yield
         if workdir is None:  # uploads and results only live as long as the server
             shutil.rmtree(root, ignore_errors=True)
