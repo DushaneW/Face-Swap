@@ -22,8 +22,13 @@ Dependencies point downward only. `models` knows nothing about faces, `face` and
 
 - `swap_frame(frame, identity, settings, faces=None)` is the pure per-frame operation. It does no safety check and adds no watermark, so callers decide.
 - `swap_image(...)` runs the content check, then `swap_frame` under the engine lock, then adds the watermark.
+- `swap_mapped(frame, {index: identity}, settings)` does the same with a different identity per face.
+
+`Engine.detect(frame, threshold, size)` keeps one SCRFD instance per input size; 640 is the default, larger sizes find small faces at a higher cost.
 
 `Engine.lock` serialises whole-frame work coming from the photo and video jobs. Live mode does not take it: it runs on its own pinned thread, and ORT sessions are safe to call concurrently.
+
+Restoration models redraw the whole 512 px crop, so their output is blended through the same face-parsing mask as the swap.
 
 ## Swap internals
 
@@ -63,7 +68,9 @@ The client keeps one frame in flight. The server only ever processes the newest 
 | `GET /api/jobs/{id}/preview`, `POST /api/jobs/{id}/cancel` | render preview and cancellation |
 | `WS /api/live` | webcam frames |
 
-Sessions are in memory, keyed by an `httponly`, `SameSite=Strict` cookie, and evicted with their files after 6 h idle. `/files/...` only serves files that belong to the requesting session. Errors are `{"error": "<code>"}`. The UI maps codes to messages in `web/js/i18n.js`.
+Sessions are in memory, keyed by an `httponly`, `SameSite=Strict` cookie, and evicted with their files after 6 h idle; the whole work folder is removed when the server stops. `/files/...` only serves files that belong to the requesting session, and the last photo and video result are kept in the session so a page reload shows them again. Errors are `{"error": "<code>"}`. The UI maps codes to messages in `web/js/i18n.js`.
+
+At startup the required models are loaded on a background thread, so the first request does not pay for session creation and CUDA initialisation. GPU jobs are started under a lock that also checks whether another one is running, so two requests cannot start two jobs. Uploads are capped by `max_upload_mb`, and images over 100 megapixels are rejected from their header before decoding. Responses carry a content security policy that only allows the app's own scripts.
 
 ## Models
 
