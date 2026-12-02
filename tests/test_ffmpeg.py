@@ -67,3 +67,11 @@ def test_odd_frame_size_is_padded(tmp_path, has_ffmpeg):
     result = probe(out)
     assert (result.width, result.height) == (322, 242)
     assert result.frames == 5
+
+
+def test_writer_creates_missing_folders(tmp_path, has_ffmpeg):
+    info = VideoInfo(width=64, height=64, fps=25, frames=2, duration=0.08, has_audio=False)
+    out = tmp_path / "a" / "b" / "out.mp4"
+    with VideoWriter(out, info, encoder="libx264") as writer:
+        writer.write(np.zeros((64, 64, 3), np.uint8))
+    assert out.is_file()

@@ -226,6 +226,7 @@ class VideoWriter:
         comment: str = "AI-generated with Face Swap",
     ):
         self.out = Path(out)
+        self.out.parent.mkdir(parents=True, exist_ok=True)
         self.info = info
         exe = ffmpeg_path()
         self._cv_writer: cv2.VideoWriter | None = None
