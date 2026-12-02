@@ -68,21 +68,36 @@ Docker (NVIDIA): `docker build -t faceswap . && docker run --gpus all -p 7860:78
 
 `faceswap serve` (or `start.bat`) opens the app with three modes:
 
-- **Photo**: add one or more photos of your face and a target photo. Click the detected faces to pick which ones to replace. Compare before/after with the slider and download the PNG.
-- **Video**: replace everyone, the largest face, or one person you pick from any frame. You can render the whole clip or only its first seconds, watch a live preview and cancel at any time.
+- **Photo**: add one or more photos of your face and a target photo (drop, browse or paste with Ctrl+V). Click the detected faces to pick which ones to replace. Compare before/after with the slider, zoom in with the mouse wheel and download the PNG.
+- **Video**: replace everyone, the largest face, or one person you pick from any frame. Choose where to start and how long to render, watch a live preview and cancel at any time.
 - **Live**: webcam in, swapped stream out.
 
-Quality, restoration model, masks and detection threshold are set in the right-hand panel.
+The right-hand panel has quality presets, the restoration model, masks (including keeping the original mouth for lip sync) and the detector settings; a larger detector finds small faces in group photos. Press `?` for keyboard shortcuts.
 
 ### Command line
 
 ```bash
 faceswap swap -s me.jpg -t photo.jpg -o out.png
 faceswap swap -s me1.jpg me2.jpg -t clip.mp4 -o out.mp4 --quality best
-faceswap swap -s me.jpg -t clip.mp4 -o first5s.mp4 --max-seconds 5 --mode largest
-faceswap batch -s me.jpg -i ./photos -o ./photos_swapped -r --format jpg
-faceswap models download all
-faceswap doctor
+faceswap swap -s me.jpg -t clip.mp4 -o scene.gif --start 42 --max-seconds 4    # GIF of one scene
+faceswap swap -s me.jpg -t talk.mp4 -o out.mp4 --keep-mouth                      # original lips, better lip sync
+faceswap swap -s me.jpg -t group.jpg -o out.png --faces 0,2                      # faces numbered left to right
+faceswap swap -s me.jpg -t party.mp4 -o out.mp4 --reference them.jpg             # only that person
+faceswap swap -t group.jpg -o out.png --map 0=me.jpg --map 1=friend.jpg          # a different person per face
+faceswap swap -s me.jpg -t crowd.jpg -o out.png --det-size 1024                  # find small faces
+faceswap batch -s me.jpg -i ./photos -o ./out -r --format jpg --skip-existing
+```
+
+Maintenance:
+
+```bash
+faceswap doctor [--json]          # GPU runtime, FFmpeg, encoders, models
+faceswap models list [--json]
+faceswap models download all      # or: required, or one model name
+faceswap models verify all        # re-check checksums
+faceswap models remove codeformer
+faceswap models clean             # interrupted downloads and caches
+faceswap config                   # effective settings and where they come from
 faceswap benchmark -s me.jpg
 ```
 
@@ -92,7 +107,9 @@ faceswap benchmark -s me.jpg
 | `balanced` (default) | 256 px | GFPGAN 1.4 | off |
 | `best` | 512 px | CodeFormer | on |
 
-Global options: `--device cuda|tensorrt|directml|coreml|cpu`, `--models-dir DIR`, `--config FILE`, `-v`. Settings can also come from `faceswap.toml` or `FACESWAP_*` environment variables, e.g. `FACESWAP_VIDEO_ENCODER=hevc_nvenc`.
+Global options: `--device cuda|tensorrt|directml|coreml|cpu`, `--models-dir DIR`, `--config FILE`, `-v`. Settings can also come from `faceswap.toml` or `FACESWAP_*` environment variables, e.g. `FACESWAP_VIDEO_ENCODER=hevc_nvenc`. `FACESWAP_MODEL_MIRROR` downloads models from your own folder of `.onnx` files instead of GitHub, and `FACESWAP_OFFLINE=1` never downloads.
+
+To use the engine from your own code, see [docs/python-api.md](docs/python-api.md).
 
 ## Performance
 
