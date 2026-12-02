@@ -4,7 +4,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 
 from faceswap.core.errors import BlockedContentError, ImageTooLargeError, NoFaceError, VideoError
 from faceswap.media import VIDEO_EXTENSIONS, decode_image, jpeg_data_url, probe, read_frame_at
@@ -34,9 +34,12 @@ def _faces_payload(c: AppContext, frame, faces) -> list[dict[str, Any]]:
     return out
 
 
-def _detect(c: AppContext, frame, threshold: float):
+def _detect(c: AppContext, frame, threshold: float, size: int = 640):
     c.engine.store.ensure("scrfd_2.5g")
-    return c.engine.detect(frame, threshold)
+    return c.engine.detect(frame, threshold, size)
+
+
+DetSize = Query(640, ge=320, le=1600, multiple_of=32)
 
 
 def _read(up: UploadFile, c: AppContext) -> bytes:
@@ -95,7 +98,11 @@ def clear_sources(s: Session = Depends(session)):
 
 @router.post("/photo")
 def set_photo(
-    file: UploadFile = File(...), threshold: float = 0.5, c: AppContext = Depends(ctx), s: Session = Depends(session)
+    file: UploadFile = File(...),
+    threshold: float = 0.5,
+    size: int = DetSize,
+    c: AppContext = Depends(ctx),
+    s: Session = Depends(session),
 ):
     data = _read(file, c)
     frame = decode_image(data)
@@ -103,7 +110,7 @@ def set_photo(
         raise ApiError("unreadable")
     path = s.dir / f"photo_{uuid.uuid4().hex[:8]}_{safe_name(file.filename)}"
     path.write_bytes(data)
-    faces = _detect(c, frame, threshold)
+    faces = _detect(c, frame, threshold, size)
     s.photo = {
         "name": file.filename or "image",
         "size": len(data),
@@ -112,6 +119,7 @@ def set_photo(
         "url": s.add_file(path),
         "faces": _faces_payload(c, frame, faces),
         "threshold": threshold,
+        "det_size": size,
         "frame": frame,
         "path": path,
     }
@@ -122,8 +130,8 @@ def set_photo(
 def redetect(body: DetectIn, c: AppContext = Depends(ctx), s: Session = Depends(session)):
     if not s.photo:
         raise ApiError("no_target")
-    faces = _detect(c, s.photo["frame"], body.threshold)
-    s.photo.update(faces=_faces_payload(c, s.photo["frame"], faces), threshold=body.threshold)
+    faces = _detect(c, s.photo["frame"], body.threshold, body.size)
+    s.photo.update(faces=_faces_payload(c, s.photo["frame"], faces), threshold=body.threshold, det_size=body.size)
     return s.public()
 
 
@@ -188,9 +196,15 @@ def _video_frame(s: Session, t: float):
 
 
 @router.get("/video/frame")
-def video_frame(t: float, threshold: float = 0.5, c: AppContext = Depends(ctx), s: Session = Depends(session)):
+def video_frame(
+    t: float,
+    threshold: float = 0.5,
+    size: int = DetSize,
+    c: AppContext = Depends(ctx),
+    s: Session = Depends(session),
+):
     frame = _video_frame(s, t)
-    faces = _detect(c, frame, threshold)
+    faces = _detect(c, frame, threshold, size)
     return {"t": t, "image": jpeg_data_url(frame, 85, 1280), "faces": _faces_payload(c, frame, faces)}
 
 
@@ -198,7 +212,7 @@ def video_frame(t: float, threshold: float = 0.5, c: AppContext = Depends(ctx), 
 def set_reference(body: ReferenceIn, c: AppContext = Depends(ctx), s: Session = Depends(session)):
     frame = _video_frame(s, body.t)
     c.engine.store.ensure_all(REQUIRED[:2])
-    faces = _detect(c, frame, body.threshold)
+    faces = _detect(c, frame, body.threshold, body.size)
     if body.index >= len(faces):
         raise ApiError("no_reference")
     s.reference_embedding = c.engine.embed(frame, faces[body.index])

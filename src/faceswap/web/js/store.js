@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   color_fix: true,
   mask_blur: 0.3,
   det_threshold: 0.5,
+  det_size: 640,
   smoothing: 0.6,
   reference_threshold: 0.35,
   watermark: true,

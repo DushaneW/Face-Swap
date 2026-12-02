@@ -59,6 +59,13 @@ def test_photo_job(client, data_dir):
     assert session["photo_result"]["of"] == session["photo"]["url"]
 
 
+def test_detector_size_is_kept_for_the_job(client, data_dir):
+    with open(data_dir / "mona_lisa.jpg", "rb") as fh:
+        session = client.post("/api/photo?size=1024", files={"file": ("m.jpg", fh, "image/jpeg")}).json()
+    assert session["photo"]["det_size"] == 1024
+    assert client.post("/api/photo/detect", json={"threshold": 0.5, "size": 1000}).status_code == 422
+
+
 def test_invalid_settings_are_rejected(client):
     r = client.post("/api/jobs/photo", json={"selected": [0], "settings": {"boost": 3}})
     assert r.json() == {"error": "bad_settings"}

@@ -15,12 +15,12 @@ class ConsentIn(BaseModel):
 
 class DetectIn(BaseModel):
     threshold: float = Field(0.5, ge=0.05, le=0.95)
+    size: int = Field(640, ge=320, le=1600, multiple_of=32)
 
 
-class ReferenceIn(BaseModel):
+class ReferenceIn(DetectIn):
     t: float = Field(0.0, ge=0)
     index: int = Field(0, ge=0)
-    threshold: float = Field(0.5, ge=0.05, le=0.95)
 
 
 class PhotoJobIn(BaseModel):

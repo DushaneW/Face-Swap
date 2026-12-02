@@ -51,14 +51,14 @@ export const api = {
   removeSource: (id) => request("DELETE", `/api/sources/${id}`),
   clearSources: () => request("DELETE", "/api/sources"),
 
-  setPhoto: (file, threshold, onProgress) => upload(`/api/photo?threshold=${threshold}`, form("file", file), onProgress),
-  redetect: (threshold) => request("POST", "/api/photo/detect", { threshold }),
+  setPhoto: (file, det, onProgress) => upload(`/api/photo?threshold=${det.threshold}&size=${det.size}`, form("file", file), onProgress),
+  redetect: (det) => request("POST", "/api/photo/detect", det),
   clearPhoto: () => request("DELETE", "/api/photo"),
 
   setVideo: (file, onProgress) => upload("/api/video", form("file", file), onProgress),
   clearVideo: () => request("DELETE", "/api/video"),
-  videoFrame: (t, threshold) => request("GET", `/api/video/frame?t=${t}&threshold=${threshold}`),
-  setReference: (t, index, threshold) => request("POST", "/api/video/reference", { t, index, threshold }),
+  videoFrame: (t, det) => request("GET", `/api/video/frame?t=${t}&threshold=${det.threshold}&size=${det.size}`),
+  setReference: (t, index, det) => request("POST", "/api/video/reference", { t, index, ...det }),
   clearReference: () => request("DELETE", "/api/video/reference"),
 
   swapPhoto: (selected, settings) => request("POST", "/api/jobs/photo", { selected, settings }),

@@ -55,7 +55,20 @@ export function Inspector() {
     note: t("insp.thresholdNote"),
     onChange: (v) => { setSetting("det_threshold", v); if (store.get().mode === "photo") redetect(); },
   });
-  const gDet = group({ id: "detect", title: t("insp.detect"), open: false, children: [threshold.el] });
+  const detSize = segmented({
+    block: true, size: "seg--stack", label: t("insp.detSize"), value: S().det_size,
+    options: [
+      { value: 640, label: t("insp.detNormal"), sub: "640 px" },
+      { value: 1024, label: t("insp.detLarge"), sub: "1024 px" },
+      { value: 1280, label: t("insp.detMax"), sub: "1280 px" },
+    ],
+    onChange: (v) => { setSetting("det_size", v); if (store.get().mode === "photo") redetect(); },
+  });
+  const gDet = group({ id: "detect", title: t("insp.detect"), open: false, children: [
+    threshold.el,
+    h("div", { class: "field" }, h("span", { class: "field__label" }, t("insp.detSize")), detSize.el,
+      h("span", { class: "field__note" }, t("insp.detSizeNote"))),
+  ] });
 
   const smoothing = slider({ label: t("insp.smoothing"), min: 0, max: 0.9, step: 0.05, value: S().smoothing, format: pct, onChange: (v) => setSetting("smoothing", v) });
   const refThr = slider({ label: t("insp.refThreshold"), min: 0.1, max: 0.8, step: 0.05, value: S().reference_threshold, format: fix2, onChange: (v) => setSetting("reference_threshold", v) });
@@ -126,7 +139,7 @@ export function Inspector() {
       enhancer.set(st.enhancer || "none");
       strength.set(st.enhancer_strength); fidelity.set(st.codeformer_fidelity);
       parser.set(st.face_parser); occlusion.set(st.occlusion); keepMouth.set(st.keep_mouth); color.set(st.color_fix); blur.set(st.mask_blur);
-      threshold.set(st.det_threshold); smoothing.set(st.smoothing); refThr.set(st.reference_threshold);
+      threshold.set(st.det_threshold); detSize.set(st.det_size); smoothing.set(st.smoothing); refThr.set(st.reference_threshold);
       watermark.set(st.watermark);
     }
     const live = s.mode === "live";
@@ -134,7 +147,7 @@ export function Inspector() {
     gSwap.body.classList.toggle("field--disabled", live);
     qualityNote.textContent = live ? t("insp.liveFixed") : t("insp.qualityNote");
     gEnh.setSummary(live || !st.enhancer ? t("insp.off") : enhancer.el.querySelector("select").selectedOptions[0]?.textContent || "");
-    gDet.setSummary(fix2(st.det_threshold));
+    gDet.setSummary(`${fix2(st.det_threshold)} · ${st.det_size}`);
     gMask.setSummary([st.face_parser && "parser", st.occlusion && "occl."].filter(Boolean).join(" · "));
 
     gEnh.body.classList.toggle("field--disabled", live);

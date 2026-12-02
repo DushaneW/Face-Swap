@@ -56,6 +56,7 @@ def photo(body: PhotoJobIn, c: AppContext = Depends(ctx), s: Session = Depends(s
         target_mode="selected",
         selected=tuple(body.selected),
         det_threshold=s.photo.get("threshold", 0.5),
+        det_size=s.photo.get("det_size", 640),
     )
     photo_, identity = s.photo, s.identity
     assert identity is not None

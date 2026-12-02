@@ -41,6 +41,8 @@ export async function ensureConsent() {
   return r.consent;
 }
 
+const det = () => ({ threshold: store.get().settings.det_threshold, size: store.get().settings.det_size });
+
 const requiredMissing = () => (store.get().status?.models || []).some((m) => m.required && !m.ready);
 
 export async function addSources(files) {
@@ -66,7 +68,7 @@ export async function clearSources() {
 export async function setPhoto(file) {
   store.set((s) => ({ uploads: { ...s.uploads, photo: true } }));
   try {
-    const session = await api.setPhoto(file, store.get().settings.det_threshold);
+    const session = await api.setPhoto(file, det());
     store.set({ session, selected: session.photo.faces.map((f) => f.index), photoResult: null, photoView: "compare" });
   } catch (e) { toastError(e); }
   finally { store.set((s) => ({ uploads: { ...s.uploads, photo: false } })); }
@@ -79,7 +81,7 @@ export async function clearPhoto() {
 export async function redetect() {
   if (!store.get().session.photo) return;
   try {
-    const session = await api.redetect(store.get().settings.det_threshold);
+    const session = await api.redetect(det());
     store.set({ session, selected: session.photo.faces.map((f) => f.index) });
   } catch (e) { toastError(e); }
 }
@@ -118,7 +120,7 @@ let frameReq = 0;
 export async function loadPickFrame(tSec) {
   const id = ++frameReq;
   try {
-    const frame = await api.videoFrame(tSec, store.get().settings.det_threshold);
+    const frame = await api.videoFrame(tSec, det());
     if (id === frameReq) store.set({ pickFrame: frame });
   } catch (e) { toastError(e); }
 }
@@ -127,7 +129,7 @@ export async function pickFace(index) {
   const f = store.get().pickFrame;
   if (!f) return;
   try {
-    applySession(await api.setReference(f.t, index, store.get().settings.det_threshold));
+    applySession(await api.setReference(f.t, index, det()));
     store.set({ picking: false, videoMode: "reference" });
   } catch (e) { toastError(e); }
 }
