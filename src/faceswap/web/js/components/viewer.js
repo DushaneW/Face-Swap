@@ -129,8 +129,9 @@ export function Stage() {
   const toolbar = h("div", { class: "toolbar" });
   const canvas = h("div", { class: "canvas", style: { containerType: "size" } });
   const scrub = h("div", { class: "scrub", hidden: true });
-  const progress = h("div", { class: "progress" }, h("div", { class: "progress__bar" }));
-  const stateEl = h("div", { class: "statusbar__state" });
+  const progress = h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" },
+    h("div", { class: "progress__bar" }));
+  const stateEl = h("div", { class: "statusbar__state", role: "status", "aria-live": "polite" });
   const stats = h("div", { class: "statusbar__stats" });
   const statusbar = h("div", { class: "statusbar" }, progress, h("div", { class: "statusbar__row" }, stateEl, stats));
   const el = h("main", { class: "stage" }, notice, toolbar, canvas, scrub, statusbar);
@@ -370,6 +371,8 @@ export function Stage() {
     replace(stats, st.map(([k, v]) => h("span", {}, `${k} `, h("b", {}, v))));
     progress.classList.toggle("progress--indeterminate", indet);
     bar.style.width = indet ? "" : `${Math.round(pct * 100)}%`;
+    if (indet) progress.removeAttribute("aria-valuenow");
+    else progress.setAttribute("aria-valuenow", String(Math.round(pct * 100)));
     progress.style.visibility = indet || pct > 0 && job?.state === "running" ? "visible" : "hidden";
   }
 
