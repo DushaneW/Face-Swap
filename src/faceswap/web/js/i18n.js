@@ -26,6 +26,7 @@ const S = {
   "file.ok": ["Twarz wykryta", "Face detected"],
   "file.no_face": ["Nie wykryto twarzy", "No face detected"],
   "file.unreadable": ["Nieobsługiwany plik", "Unsupported file"],
+  "file.too_large": ["Obraz jest za duży (ponad 100 MP)", "Image is too large (over 100 MP)"],
   "file.blocked": ["Zablokowane przez filtr treści", "Blocked by content filter"],
   "file.models_missing": ["Pobierz modele, aby analizować", "Download models to analyse"],
   "file.uploading": ["Wysyłanie…", "Uploading…"],

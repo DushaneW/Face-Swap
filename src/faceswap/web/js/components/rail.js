@@ -38,7 +38,7 @@ function SourceSection() {
 
   const sourceState = (s) => ({
     ok: [t("file.ok"), ""], no_face: [t("file.no_face"), "warn"], unreadable: [t("file.unreadable"), "err"],
-    blocked: [t("file.blocked"), "err"], models_missing: [t("file.models_missing"), "warn"],
+    blocked: [t("file.blocked"), "err"], models_missing: [t("file.models_missing"), "warn"], too_large: [t("file.too_large"), "err"],
   })[s.status] || ["", ""];
 
   function update(s) {

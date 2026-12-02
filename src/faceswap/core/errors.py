@@ -20,6 +20,10 @@ class BlockedContentError(FaceSwapError):
     code = "blocked"
 
 
+class ImageTooLargeError(FaceSwapError):
+    code = "too_large"
+
+
 class ModelError(FaceSwapError):
     code = "model_download"
 

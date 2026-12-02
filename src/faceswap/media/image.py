@@ -1,23 +1,41 @@
 from __future__ import annotations
 
 import base64
+import io
 import os
 from pathlib import Path
 
 import cv2
 import numpy as np
+from PIL import Image, PngImagePlugin
 
 from faceswap import __version__
+from faceswap.core.errors import ImageTooLargeError
 
 IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"})
+MAX_PIXELS = 100_000_000  # ~300 MB once decoded to BGR
+
+
+def _check_dimensions(data: bytes) -> None:
+    # PIL only parses the header here, so a 50000x50000 PNG is rejected without decoding it
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            w, h = img.size
+    except Image.DecompressionBombError as exc:
+        raise ImageTooLargeError() from exc
+    except Exception:
+        return  # not something PIL understands; let OpenCV decide
+    if w * h > MAX_PIXELS:
+        raise ImageTooLargeError()
 
 
 def decode_image(data: bytes) -> np.ndarray | None:
+    _check_dimensions(data)
     return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
 
 
 def read_image(path: str | os.PathLike[str]) -> np.ndarray | None:
-    return cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+    return decode_image(Path(path).read_bytes())
 
 
 def encode_jpeg(img: np.ndarray, quality: int = 85) -> bytes:
@@ -38,8 +56,6 @@ def write_image(img: np.ndarray, path: str | os.PathLike[str]) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.suffix.lower() == ".png":
-        from PIL import Image, PngImagePlugin
-
         meta = PngImagePlugin.PngInfo()
         meta.add_text("Software", f"Face Swap {__version__}")
         meta.add_text("Description", "AI-generated face swap")

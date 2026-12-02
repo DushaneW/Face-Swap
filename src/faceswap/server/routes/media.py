@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, UploadFile
 
-from faceswap.core.errors import BlockedContentError, NoFaceError, VideoError
+from faceswap.core.errors import BlockedContentError, ImageTooLargeError, NoFaceError, VideoError
 from faceswap.media import VIDEO_EXTENSIONS, decode_image, jpeg_data_url, probe, read_frame_at
 from faceswap.models import REQUIRED
 from faceswap.server.context import ApiError, AppContext, ctx, safe_name, session
@@ -46,7 +46,10 @@ def add_sources(files: list[UploadFile] = File(...), c: AppContext = Depends(ctx
         data = up.file.read()
         sid = uuid.uuid4().hex[:10]
         entry = SourceEntry(sid, up.filename or "image", len(data), "unreadable")
-        frame = decode_image(data)
+        try:
+            frame = decode_image(data)
+        except ImageTooLargeError:
+            entry.status, frame = "too_large", None
         if frame is not None:
             path = s.dir / f"src_{sid}_{safe_name(up.filename)}"
             path.write_bytes(data)
