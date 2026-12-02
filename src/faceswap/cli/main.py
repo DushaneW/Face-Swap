@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 import tempfile
@@ -268,6 +269,17 @@ def cmd_doctor(args: argparse.Namespace, cfg: AppConfig) -> int:
     return 0 if healthy else 1
 
 
+def cmd_config(args: argparse.Namespace, cfg: AppConfig) -> int:
+    values = {f.name: getattr(cfg, f.name) for f in dataclasses.fields(cfg)}
+    values["models_dir"] = cfg.models_path
+    if args.json:
+        print(json.dumps({k: str(v) if isinstance(v, Path) else v for k, v in values.items()}, indent=2))
+    else:
+        table(["setting", "value"], [[k, str(v)] for k, v in values.items()])
+        print(f"\nfile: {cfg.home / 'faceswap.toml'}  env: FACESWAP_<SETTING>")
+    return 0
+
+
 def cmd_benchmark(args: argparse.Namespace, cfg: AppConfig) -> int:
     from faceswap.pipeline.benchmark import run_benchmark
 
@@ -367,6 +379,10 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--deep", action="store_true", help="also load every required model")
     d.add_argument("--json", action="store_true")
     d.set_defaults(func=cmd_doctor)
+
+    cf = sub.add_parser("config", help="show the effective configuration")
+    cf.add_argument("--json", action="store_true")
+    cf.set_defaults(func=cmd_config)
 
     bm = sub.add_parser("benchmark", help="time each pipeline stage on this machine")
     bm.add_argument("-s", "--source", required=True, help="photo with a face (also the target by default)")

@@ -211,3 +211,11 @@ def test_doctor_json_reports_missing_models(tmp_path, capsys):
     models = next(c for c in report["checks"] if c["check"] == "models")
     assert report["ok"] is False
     assert models["blocking"] is True
+
+
+def test_config_shows_overrides(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("FACESWAP_VIDEO_QUALITY", "23")
+    assert main(["--models-dir", str(tmp_path), "config", "--json"]) == 0
+    values = json.loads(capsys.readouterr().out)
+    assert values["video_quality"] == 23
+    assert values["models_dir"] == str(tmp_path)
