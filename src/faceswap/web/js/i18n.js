@@ -128,6 +128,8 @@ const S = {
   "insp.parserNote": ["Włosy i tło pozostają nietknięte", "Keeps hair and background untouched"],
   "insp.occlusion": ["Przeszkody", "Occlusions"],
   "insp.occlusionNote": ["Dłonie, mikrofon, okulary przed twarzą", "Hands, mic or glasses in front of the face"],
+  "insp.keepMouth": ["Zachowaj oryginalne usta", "Keep original mouth"],
+  "insp.keepMouthNote": ["Lepsza synchronizacja ust z dźwiękiem w wideo", "Better lip sync in videos"],
   "insp.color": ["Dopasowanie koloru skóry", "Skin tone match"],
   "insp.blur": ["Miękkość krawędzi", "Edge softness"],
   "insp.detect": ["Detekcja", "Detection"],

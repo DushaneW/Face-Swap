@@ -45,9 +45,10 @@ export function Inspector() {
 
   const parser = toggle({ label: t("insp.parser"), note: t("insp.parserNote"), value: S().face_parser, onChange: (v) => setSetting("face_parser", v) });
   const occlusion = toggle({ label: t("insp.occlusion"), note: t("insp.occlusionNote"), value: S().occlusion, onChange: (v) => setSetting("occlusion", v) });
+  const keepMouth = toggle({ label: t("insp.keepMouth"), note: t("insp.keepMouthNote"), value: S().keep_mouth, onChange: (v) => setSetting("keep_mouth", v) });
   const color = toggle({ label: t("insp.color"), value: S().color_fix, onChange: (v) => setSetting("color_fix", v) });
   const blur = slider({ label: t("insp.blur"), min: 0, max: 1, step: 0.05, value: S().mask_blur, format: pct, onChange: (v) => setSetting("mask_blur", v) });
-  const gMask = group({ id: "mask", title: t("insp.mask"), children: [parser.el, occlusion.el, color.el, blur.el] });
+  const gMask = group({ id: "mask", title: t("insp.mask"), children: [parser.el, occlusion.el, keepMouth.el, color.el, blur.el] });
 
   const threshold = slider({
     label: t("insp.threshold"), min: 0.1, max: 0.9, step: 0.05, value: S().det_threshold, format: fix2,
@@ -124,7 +125,7 @@ export function Inspector() {
       quality.set(st.boost);
       enhancer.set(st.enhancer || "none");
       strength.set(st.enhancer_strength); fidelity.set(st.codeformer_fidelity);
-      parser.set(st.face_parser); occlusion.set(st.occlusion); color.set(st.color_fix); blur.set(st.mask_blur);
+      parser.set(st.face_parser); occlusion.set(st.occlusion); keepMouth.set(st.keep_mouth); color.set(st.color_fix); blur.set(st.mask_blur);
       threshold.set(st.det_threshold); smoothing.set(st.smoothing); refThr.set(st.reference_threshold);
       watermark.set(st.watermark);
     }
@@ -140,6 +141,7 @@ export function Inspector() {
     strength.setDisabled(!st.enhancer); fidelity.el.hidden = st.enhancer !== "codeformer";
     enhNote.textContent = st.enhancer ? dlNote(ENH_MODEL[st.enhancer]) : "";
     enhNote.hidden = !enhNote.textContent;
+    keepMouth.setDisabled(!st.face_parser);
     occlusion.setNote(st.occlusion && dlNote("xseg_1") ? dlNote("xseg_1") : t("insp.occlusionNote"));
 
     gVideo.el.hidden = s.mode !== "video";
