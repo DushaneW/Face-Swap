@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import cv2
 import numpy as np
 
@@ -7,16 +9,24 @@ from faceswap.face.alignment import FFHQ_512, box_mask, paste_back, warp_face
 from faceswap.face.types import Face
 from faceswap.models.registry import ENHANCER_MODELS
 from faceswap.models.runtime import SessionPool
+from faceswap.processors.masks import DEFAULT_REGIONS, FaceParser
 
 
 class FaceEnhancer:
     SIZE = 512
 
-    def __init__(self, pool: SessionPool):
+    def __init__(self, pool: SessionPool, parser: FaceParser | None = None):
         self.pool = pool
+        self.parser = parser
 
     def enhance(
-        self, frame: np.ndarray, face: Face, model: str = "gfpgan", strength: float = 0.8, fidelity: float = 0.7
+        self,
+        frame: np.ndarray,
+        face: Face,
+        model: str = "gfpgan",
+        strength: float = 0.8,
+        fidelity: float = 0.7,
+        regions: Sequence[str] | None = DEFAULT_REGIONS,
     ) -> np.ndarray:
         if model not in ENHANCER_MODELS:
             raise ValueError(f"unknown enhancer '{model}'")
@@ -33,4 +43,8 @@ class FaceEnhancer:
         y = session.run(None, feed)[0][0].astype(np.float32)
         y = ((y.clip(-1, 1) + 1) * 127.5).transpose(1, 2, 0)[:, :, ::-1].round().clip(0, 255).astype(np.uint8)
         y = cv2.addWeighted(crop, 1 - strength, y, strength, 0)
-        return paste_back(frame, y, box_mask(self.SIZE, blur=0.3), matrix)
+        mask = box_mask(self.SIZE, blur=0.3)
+        if self.parser and regions:
+            # the restorers redraw hair and background too; only keep their output on the face
+            mask = np.minimum(mask, self.parser(crop, regions))
+        return paste_back(frame, y, mask, matrix)

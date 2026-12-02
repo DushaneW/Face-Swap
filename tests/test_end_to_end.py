@@ -60,6 +60,17 @@ def test_keep_mouth_leaves_the_lips_alone(engine, target, identity):
     assert mouth_change(True) < mouth_change(False) * 0.25
 
 
+def test_enhancer_does_not_touch_hair_beside_the_face(engine, target, identity):
+    if not engine.store.is_present("gfpgan_1.4"):
+        pytest.skip("gfpgan not downloaded")
+    face = max(engine.detect(target), key=lambda f: f.area)
+    x1, y1, x2, y2 = face.bbox.astype(int)
+    beside = (slice(y1, y2), slice(max(0, x1 - (x2 - x1) // 3), x1))
+    plain, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=False))
+    enhanced, _ = engine.swap_image(target, identity, Settings(enhancer="gfpgan", enhancer_strength=1, watermark=False))
+    assert np.abs(enhanced[beside].astype(int) - plain[beside].astype(int)).mean() < 0.5
+
+
 def test_watermark_is_added(engine, target, identity):
     plain, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=False))
     marked, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=True))

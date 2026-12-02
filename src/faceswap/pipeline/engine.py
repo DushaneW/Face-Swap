@@ -40,7 +40,7 @@ class Engine:
         self.recognizer = FaceRecognizer(self.pool)
         self.masks = MaskBuilder(self.pool)
         self.swapper = FaceSwapper(self.pool, self.masks)
-        self.enhancer = FaceEnhancer(self.pool)
+        self.enhancer = FaceEnhancer(self.pool, self.masks.parser)
         self.filter = ContentFilter(self.pool)
         self.lock = threading.RLock()  # photo/video jobs; live mode doesn't take it
 
@@ -106,7 +106,9 @@ class Engine:
                 mask_blur=s.mask_blur,
             )
             if s.enhancer:
-                out = self.enhancer.enhance(out, face, s.enhancer, s.enhancer_strength, s.codeformer_fidelity)
+                out = self.enhancer.enhance(
+                    out, face, s.enhancer, s.enhancer_strength, s.codeformer_fidelity, regions=s.mask_regions()
+                )
         return out, len(targets)
 
     def swap_image(
