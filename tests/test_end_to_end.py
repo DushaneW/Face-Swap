@@ -123,3 +123,8 @@ def test_video_render_keeps_every_frame(engine, target, identity, tmp_path, has_
     assert result.frames == 20
     assert not result.partial
     assert probe(out).frames == 20
+
+    segment = VideoRenderer(engine).render(
+        clip, tmp_path / "seg.mp4", identity, Settings(boost=1, enhancer=None), start=0.4, max_seconds=0.2
+    )
+    assert segment.frames == 5

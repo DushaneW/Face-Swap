@@ -111,11 +111,15 @@ def read_frame_at(path: str | Path, seconds: float) -> np.ndarray:
     return frame
 
 
-def iter_frames(path: str | Path, info: VideoInfo, limit: int | None = None) -> Iterator[np.ndarray]:
+def iter_frames(
+    path: str | Path, info: VideoInfo, limit: int | None = None, start: float = 0.0
+) -> Iterator[np.ndarray]:
     limit = limit or info.frames or None
     exe = ffmpeg_path()
     if not exe:
         cap = cv2.VideoCapture(str(path))
+        if start:
+            cap.set(cv2.CAP_PROP_POS_MSEC, start * 1000)
         n = 0
         while limit is None or n < limit:
             ok, frame = cap.read()
@@ -126,7 +130,10 @@ def iter_frames(path: str | Path, info: VideoInfo, limit: int | None = None) -> 
         cap.release()
         return
 
-    cmd = [exe, "-v", "error", "-nostdin", "-i", str(path)]
+    cmd = [exe, "-v", "error", "-nostdin"]
+    if start:
+        cmd += ["-ss", f"{start:.3f}"]
+    cmd += ["-i", str(path)]
     if limit:
         cmd += ["-frames:v", str(limit)]
     # -vsync is gone since FFmpeg 7
@@ -221,6 +228,7 @@ class VideoWriter:
         info: VideoInfo,
         *,
         audio_from: str | Path | None = None,
+        audio_start: float = 0.0,
         encoder: str = "auto",
         quality: int = 18,
         comment: str = "AI-generated with Face Swap",
@@ -256,6 +264,8 @@ class VideoWriter:
             "-",
         ]
         if audio_from and info.has_audio:
+            if audio_start:
+                cmd += ["-ss", f"{audio_start:.3f}"]
             cmd += [
                 "-i",
                 str(audio_from),

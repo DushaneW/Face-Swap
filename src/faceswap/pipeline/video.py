@@ -56,12 +56,15 @@ class VideoRenderer:
         settings: Settings,
         *,
         reference: np.ndarray | None = None,
+        start: float = 0.0,
         max_seconds: float | None = None,
         on_progress: Callable[[Progress], None] | None = None,
         should_stop: Callable[[], bool] | None = None,
     ) -> RenderResult:
         info: VideoInfo = probe(source)
-        total = info.frames_for(max_seconds)
+        start = min(max(0.0, start), info.duration)
+        remaining = max(1, info.frames - round(start * info.fps))
+        total = min(remaining, info.frames_for(max_seconds))
         frames_in: queue.Queue = queue.Queue(maxsize=16)
         frames_out: queue.Queue = queue.Queue(maxsize=16)
         errors: list[BaseException] = []
@@ -69,7 +72,7 @@ class VideoRenderer:
 
         def decode() -> None:
             try:
-                for frame in iter_frames(source, info, total):
+                for frame in iter_frames(source, info, total, start=start):
                     if stop.is_set():
                         break
                     frames_in.put(frame)
@@ -79,7 +82,9 @@ class VideoRenderer:
                 frames_in.put(_END)
 
         cfg = self.engine.config
-        writer = VideoWriter(output, info, audio_from=source, encoder=cfg.video_encoder, quality=cfg.video_quality)
+        writer = VideoWriter(
+            output, info, audio_from=source, audio_start=start, encoder=cfg.video_encoder, quality=cfg.video_quality
+        )
 
         def encode() -> None:
             try:
