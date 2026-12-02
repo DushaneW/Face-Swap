@@ -153,15 +153,26 @@ def cmd_batch(args: argparse.Namespace, cfg: AppConfig) -> int:
     if not inputs:
         raise SystemExit(error(f"no images in {args.input}"))
     bar = Bar("batch")
-    failed = 0
+    failed = existing = 0
     for i, item in enumerate(
-        run_batch(engine, identity, inputs, Path(args.output), settings, fmt=f".{args.format}", root=Path(args.input)),
+        run_batch(
+            engine,
+            identity,
+            inputs,
+            Path(args.output),
+            settings,
+            fmt=f".{args.format}",
+            root=Path(args.input),
+            skip_existing=args.skip_existing,
+        ),
         1,
     ):
         failed += bool(item.error)
+        existing += item.skipped
         bar.update(i / len(inputs), f"{i}/{len(inputs)}  {item.source.name}")
     bar.done()
-    (warn if failed else ok)(f"{len(inputs) - failed} done, {failed} skipped -> {args.output}")
+    done = len(inputs) - failed - existing
+    (warn if failed else ok)(f"{done} done, {existing} already there, {failed} failed -> {args.output}")
     return 0
 
 
@@ -367,6 +378,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("-r", "--recursive", action="store_true")
     b.add_argument("--format", default="png", choices=["png", "jpg", "webp"])
     b.add_argument("--mode", default="all", choices=["all", "largest"])
+    b.add_argument("--skip-existing", action="store_true", help="leave images that already have an output alone")
     b.set_defaults(func=cmd_batch)
 
     m = sub.add_parser("models", help="list, download or verify models")

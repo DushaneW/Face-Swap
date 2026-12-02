@@ -19,6 +19,7 @@ class BatchItem:
     output: Path | None
     faces: int
     error: str | None = None
+    skipped: bool = False
 
 
 def find_images(folder: Path, recursive: bool = False) -> list[Path]:
@@ -36,11 +37,16 @@ def run_batch(
     suffix: str = "_faceswap",
     fmt: str = ".png",
     root: Path | None = None,
+    skip_existing: bool = False,
 ) -> Iterator[BatchItem]:
     for path in inputs:
         rel = path.relative_to(root).parent if root else Path()
         target = out_dir / rel / f"{path.stem}{suffix}{fmt}"
         item = BatchItem(path, None, 0)
+        if skip_existing and target.exists():
+            item.output, item.skipped = target, True
+            yield item
+            continue
         try:
             frame = read_image(path)
             if frame is None:

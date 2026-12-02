@@ -242,3 +242,30 @@ def test_batch_survives_an_oversized_image(real_config, data_dir, tmp_path, png_
     ]
     assert main(argv) == 0
     assert [p.name for p in (tmp_path / "out").iterdir()] == ["a_faceswap.png"]
+
+
+@pytest.mark.models
+def test_batch_skip_existing(real_config, data_dir, tmp_path, capsys):
+    inputs = tmp_path / "in"
+    inputs.mkdir()
+    (inputs / "a.jpg").write_bytes((data_dir / "mona_lisa.jpg").read_bytes())
+    argv = [
+        "--models-dir",
+        str(real_config.models_path),
+        "batch",
+        "-s",
+        str(data_dir / "pearl_earring.jpg"),
+        "-i",
+        str(inputs),
+        "-o",
+        str(tmp_path / "out"),
+        "--quality",
+        "fast",
+        "--skip-existing",
+    ]
+    assert main(argv) == 0
+    out = tmp_path / "out" / "a_faceswap.png"
+    first = out.stat().st_mtime_ns
+    assert main(argv) == 0
+    assert out.stat().st_mtime_ns == first
+    assert "0 done, 1 already there" in capsys.readouterr().out
