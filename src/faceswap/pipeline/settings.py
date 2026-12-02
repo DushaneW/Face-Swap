@@ -18,6 +18,7 @@ class Settings:
     selected: tuple[int, ...] = ()  # face indices for "selected"
     reference_threshold: float = 0.35  # cosine similarity for "reference"
     det_threshold: float = 0.5
+    det_size: int = 640  # raise to 1024+ for small faces in large group photos
     boost: int = 2  # 1 = 128px, 2 = 256px, 4 = 512px
     occlusion: bool = False
     face_parser: bool = True
@@ -37,6 +38,8 @@ class Settings:
     def validate(self) -> None:
         if self.target_mode not in ("all", "largest", "selected", "reference"):
             raise ValueError(f"target_mode: unknown '{self.target_mode}'")
+        if not 320 <= self.det_size <= 1600 or self.det_size % 32:
+            raise ValueError("det_size must be a multiple of 32 between 320 and 1600")
         if self.boost not in (1, 2, 4):
             raise ValueError("boost must be 1, 2 or 4")
         if self.enhancer is not None and self.enhancer not in ENHANCER_MODELS:
@@ -63,8 +66,9 @@ class Settings:
         values = {k: v for k, v in (data or {}).items() if k in names}
         if values.get("enhancer") in ("", "none", "off"):
             values["enhancer"] = None
-        if "boost" in values:
-            values["boost"] = int(values["boost"])
+        for key in ("boost", "det_size"):
+            if key in values:
+                values[key] = int(values[key])
         if "regions" in values:
             values["regions"] = tuple(values["regions"])
         values.update(override)

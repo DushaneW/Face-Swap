@@ -110,7 +110,9 @@ class VideoRenderer:
                 if done % safety_every == 0:
                     self.engine.filter.check(frame)
                 with self.engine.lock:
-                    faces = tracker(self.engine.detect(frame, settings.det_threshold), done / info.fps)
+                    faces = tracker(
+                        self.engine.detect(frame, settings.det_threshold, settings.det_size), done / info.fps
+                    )
                     out, _ = self.engine.swap_frame(frame, identity, settings, reference, faces=faces)
                 if settings.watermark:
                     out = add_label(out)

@@ -11,7 +11,15 @@ def test_defaults_are_valid():
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("boost", 3), ("enhancer", "magic"), ("det_threshold", 1.5), ("target_mode", "everyone"), ("regions", ("ears",))],
+    [
+        ("boost", 3),
+        ("enhancer", "magic"),
+        ("det_threshold", 1.5),
+        ("target_mode", "everyone"),
+        ("regions", ("ears",)),
+        ("det_size", 1000),
+        ("det_size", 4096),
+    ],
 )
 def test_invalid_values_are_rejected(field, value):
     with pytest.raises(ValueError, match=field):

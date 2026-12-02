@@ -93,6 +93,16 @@ def test_mapping_to_missing_faces_raises(engine, target, identity):
         engine.swap_mapped(target, {5: identity}, Settings(enhancer=None))
 
 
+def test_larger_detector_finds_small_faces(engine, target, identity):
+    canvas = np.full((2160, 3840, 3), 90, np.uint8)
+    for i, size in enumerate((120, 180, 260, 400)):
+        canvas[400 : 400 + size, 300 + i * 700 : 300 + i * 700 + size] = cv2.resize(target, (size, size))
+    _, default = engine.swap_frame(canvas, identity, Settings(enhancer=None))
+    _, large = engine.swap_frame(canvas, identity, Settings(enhancer=None, det_size=1024))
+    assert large == 4
+    assert default < large
+
+
 def test_watermark_is_added(engine, target, identity):
     plain, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=False))
     marked, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=True))

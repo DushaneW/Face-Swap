@@ -37,6 +37,7 @@ class Engine:
         self.store = ModelStore(self.config.models_path)
         self.pool = SessionPool(self.store, device or self.config.device)
         self.detector = FaceDetector(self.pool)
+        self._detectors = {self.detector.size: self.detector}
         self.recognizer = FaceRecognizer(self.pool)
         self.masks = MaskBuilder(self.pool)
         self.swapper = FaceSwapper(self.pool, self.masks)
@@ -44,8 +45,9 @@ class Engine:
         self.filter = ContentFilter(self.pool)
         self.lock = threading.RLock()  # photo/video jobs; live mode doesn't take it
 
-    def detect(self, frame: np.ndarray, threshold: float = 0.5) -> list[Face]:
-        return self.detector.detect(frame, threshold)
+    def detect(self, frame: np.ndarray, threshold: float = 0.5, size: int = 640) -> list[Face]:
+        detector = self._detectors.get(size) or self._detectors.setdefault(size, FaceDetector(self.pool, size))
+        return detector.detect(frame, threshold)
 
     def embed(self, frame: np.ndarray, face: Face) -> np.ndarray:
         return self.recognizer.embed(frame, face)
@@ -90,7 +92,7 @@ class Engine:
     ) -> tuple[np.ndarray, int]:
         # no content check or watermark here, see swap_image
         if faces is None:
-            faces = self.detector.detect(frame, s.det_threshold)
+            faces = self.detect(frame, s.det_threshold, s.det_size)
         targets = self.pick_targets(frame, faces, s, reference)
         latent = self.swapper.latent(identity.embedding)
         out = frame
@@ -129,7 +131,7 @@ class Engine:
         """Give each target face its own identity. Keys are face indices in left-to-right order."""
         self.filter.check(frame)
         with self.lock:
-            faces = self.detector.detect(frame, s.det_threshold)
+            faces = self.detect(frame, s.det_threshold, s.det_size)
             out, n = frame, 0
             for index, identity in sorted(mapping.items()):
                 if 0 <= index < len(faces):
