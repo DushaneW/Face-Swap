@@ -15,7 +15,7 @@ Face swapping for photos, video and webcam that runs on your own machine. Built 
 
 - **2026-12-02** v0.3.0: a different person per face, keep-original-mouth for lip sync, small-face detection, video segments and GIF output, presets, zoom and clipboard paste in the UI, model mirror and offline mode, and fixes for odd-sized videos, huge images and concurrent jobs.
 - **2026-11-30** v0.2.0: installable package and CLI, threaded FFmpeg video pipeline with NVENC, One Euro tracking for video, verified model downloads, test suite and CI. See the [changelog](CHANGELOG.md).
-- **2026-11-30** v0.1.0: first release with photo, video and live modes.
+- **2026-11-30** v0.1.0: first release with photo, video and live modes .
 
 ## Results
 
