@@ -29,6 +29,12 @@ def test_required_arguments(cmd):
         build_parser().parse_args(cmd)
 
 
+def test_video_range_options():
+    args = build_parser().parse_args(["swap", "-s", "a.jpg", "-t", "b.mp4", "-o", "c.mp4", "--start", "12.5"])
+    assert args.start == 12.5
+    assert args.max_seconds is None
+
+
 @pytest.mark.models
 def test_swap_image(real_config, data_dir, tmp_path):
     out = tmp_path / "out.png"

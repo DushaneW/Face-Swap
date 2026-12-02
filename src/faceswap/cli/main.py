@@ -89,6 +89,7 @@ def cmd_swap(args: argparse.Namespace, cfg: AppConfig) -> int:
             output,
             identity,
             settings,
+            start=args.start,
             max_seconds=args.max_seconds,
             on_progress=lambda p: bar.update(p.fraction, f"{p.done}/{p.total}  {p.fps:4.1f} fps"),
         )
@@ -261,7 +262,8 @@ def build_parser() -> argparse.ArgumentParser:
     sw.add_argument("-t", "--target", required=True)
     sw.add_argument("-o", "--output", required=True)
     sw.add_argument("--mode", default="all", choices=["all", "largest"])
-    sw.add_argument("--max-seconds", type=float, help="only render the first N seconds of a video")
+    sw.add_argument("--start", type=float, default=0.0, metavar="SECONDS", help="video: start rendering here")
+    sw.add_argument("--max-seconds", type=float, metavar="SECONDS", help="video: render at most this much")
     sw.set_defaults(func=cmd_swap)
 
     b = sub.add_parser("batch", help="swap faces in every image of a folder")
