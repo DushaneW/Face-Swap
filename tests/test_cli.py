@@ -1,3 +1,4 @@
+import cv2
 import pytest
 
 from faceswap import __version__
@@ -26,3 +27,50 @@ def test_models_verify_reports_missing(tmp_path, capsys):
 def test_required_arguments(cmd):
     with pytest.raises(SystemExit):
         build_parser().parse_args(cmd)
+
+
+@pytest.mark.models
+def test_swap_image(real_config, data_dir, tmp_path):
+    out = tmp_path / "out.png"
+    code = main(
+        [
+            "--models-dir",
+            str(real_config.models_path),
+            "swap",
+            "-s",
+            str(data_dir / "pearl_earring.jpg"),
+            "-t",
+            str(data_dir / "mona_lisa.jpg"),
+            "-o",
+            str(out),
+            "--quality",
+            "fast",
+        ]
+    )
+    assert code == 0
+    assert out.stat().st_size > 0
+
+
+@pytest.mark.models
+def test_batch_skips_images_without_faces(real_config, data_dir, tmp_path, frame):
+    inputs = tmp_path / "in"
+    inputs.mkdir()
+    (inputs / "face.jpg").write_bytes((data_dir / "mona_lisa.jpg").read_bytes())
+    cv2.imwrite(str(inputs / "noise.png"), frame)
+    code = main(
+        [
+            "--models-dir",
+            str(real_config.models_path),
+            "batch",
+            "-s",
+            str(data_dir / "pearl_earring.jpg"),
+            "-i",
+            str(inputs),
+            "-o",
+            str(tmp_path / "out"),
+            "--quality",
+            "fast",
+        ]
+    )
+    assert code == 0
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["face_faceswap.png"]
