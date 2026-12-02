@@ -17,7 +17,10 @@ from faceswap.core.logging import get_logger
 
 log = get_logger("ffmpeg")
 VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"})
-_NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+if sys.platform == "win32":  # keep ffmpeg from flashing a console window
+    _NO_WINDOW = subprocess.CREATE_NO_WINDOW
+else:
+    _NO_WINDOW = 0
 
 
 @functools.cache
