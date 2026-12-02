@@ -24,8 +24,10 @@ export async function boot() {
   if (status && !status.session.consent && storage.get("consent", false)) {
     await api.consent(true).then((r) => applySession({ ...store.get().session, consent: r.consent })).catch(() => {});
   }
-  const p = store.get().session.photo;
+  const { photo: p, video: v, photo_result: pr, video_result: vr } = store.get().session;
   if (p) store.set({ selected: p.faces.map((f) => f.index) });
+  if (pr && pr.of === p?.url) store.set({ photoResult: pr });
+  if (vr && vr.of === v?.url) store.set({ videoResult: vr });
   if (status?.downloading) trackModels(await api.job(status.downloading));
 }
 

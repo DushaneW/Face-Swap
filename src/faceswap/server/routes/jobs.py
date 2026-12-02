@@ -76,7 +76,9 @@ def photo(body: PhotoJobIn, c: AppContext = Depends(ctx), s: Session = Depends(s
             "ms": round(ms),
             "filename": f"{safe_name(Path(photo_['name']).stem)}_faceswap.png",
             "bytes": path.stat().st_size,
+            "of": photo_["url"],
         }
+        s.photo_result = job.result
         job.progress = 1.0
 
     return _start(c, Job("photo"), work)
@@ -124,7 +126,9 @@ def video(body: VideoJobIn, c: AppContext = Depends(ctx), s: Session = Depends(s
             "filename": f"{safe_name(Path(video_['name']).stem)}_faceswap.mp4",
             "encoder": result.encoder,
             "partial": result.partial,
+            "of": video_["url"],
         }
+        s.video_result = job.result
 
     return _start(c, Job("video"), work)
 

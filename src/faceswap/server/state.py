@@ -46,6 +46,8 @@ class Session:
     video: dict[str, Any] | None = None  # + private "path"
     reference: dict[str, Any] | None = None
     reference_embedding: np.ndarray | None = None
+    photo_result: dict[str, Any] | None = None
+    video_result: dict[str, Any] | None = None
     files: dict[str, Path] = field(default_factory=dict)
     last_seen: float = field(default_factory=time.time)
 
@@ -66,6 +68,8 @@ class Session:
             "photo": {k: v for k, v in self.photo.items() if k not in hide} if self.photo else None,
             "video": {k: v for k, v in self.video.items() if k not in hide} if self.video else None,
             "reference": self.reference,
+            "photo_result": self.photo_result,
+            "video_result": self.video_result,
         }
 
 

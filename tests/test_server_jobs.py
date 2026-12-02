@@ -45,6 +45,10 @@ def test_photo_job(client, data_dir):
     assert png.status_code == 200
     assert png.content[:8] == b"\x89PNG\r\n\x1a\n"
 
+    session = client.get("/api/status").json()["session"]
+    assert session["photo_result"]["url"] == job["result"]["url"]
+    assert session["photo_result"]["of"] == session["photo"]["url"]
+
 
 def test_invalid_settings_are_rejected(client):
     r = client.post("/api/jobs/photo", json={"selected": [0], "settings": {"boost": 3}})
