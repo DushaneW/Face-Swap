@@ -101,7 +101,7 @@ class Engine:
                 latent,
                 boost=s.boost,
                 occlusion=s.occlusion,
-                regions=s.regions if s.face_parser else None,
+                regions=s.mask_regions(),
                 color_fix=s.color_fix,
                 mask_blur=s.mask_blur,
             )

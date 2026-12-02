@@ -7,6 +7,8 @@ from typing import Any, Literal
 from faceswap.models.registry import ENHANCER_MODELS, REQUIRED
 from faceswap.processors.masks import DEFAULT_REGIONS, PARSER_REGIONS
 
+MOUTH_REGIONS = frozenset({"mouth", "upper-lip", "lower-lip"})
+
 TargetMode = Literal["all", "largest", "selected", "reference"]
 
 
@@ -20,6 +22,7 @@ class Settings:
     occlusion: bool = False
     face_parser: bool = True
     regions: tuple[str, ...] = DEFAULT_REGIONS
+    keep_mouth: bool = False  # keeps the target's lips, helps lip sync in videos
     color_fix: bool = True
     mask_blur: float = 0.3
     enhancer: str | None = "gfpgan"  # None | gfpgan | codeformer | gpen
@@ -69,6 +72,13 @@ class Settings:
 
     def to_dict(self) -> dict[str, Any]:
         return dataclasses.asdict(self)
+
+    def mask_regions(self) -> tuple[str, ...] | None:
+        if not self.face_parser:
+            return None
+        if self.keep_mouth:
+            return tuple(r for r in self.regions if r not in MOUTH_REGIONS)
+        return self.regions
 
     def required_models(self) -> list[str]:
         keys = list(REQUIRED)

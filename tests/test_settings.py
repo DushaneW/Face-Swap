@@ -46,6 +46,17 @@ def test_unknown_preset():
         preset("ultra")
 
 
+def test_keep_mouth_drops_lip_regions():
+    regions = Settings(keep_mouth=True).mask_regions()
+    assert "mouth" not in regions
+    assert "upper-lip" not in regions
+    assert "nose" in regions
+
+
+def test_no_parser_means_no_regions():
+    assert Settings(face_parser=False, keep_mouth=True).mask_regions() is None
+
+
 def test_roundtrip():
     s = Settings(boost=4, enhancer="gpen", selected=(1, 2))
     assert Settings.from_dict(s.to_dict()) == s

@@ -47,6 +47,19 @@ def test_background_is_untouched(engine, target, identity):
     assert diff.mean() < 0.001
 
 
+def test_keep_mouth_leaves_the_lips_alone(engine, target, identity):
+    face = max(engine.detect(target), key=lambda f: f.area)
+    (lx, ly), (rx, ry) = face.kps[3], face.kps[4]
+    w = rx - lx  # mouth corners; the box below covers the lips only
+    box = (slice(int(min(ly, ry) - 0.1 * w), int(max(ly, ry) + 0.1 * w)), slice(int(lx + 0.2 * w), int(rx - 0.2 * w)))
+
+    def mouth_change(keep: bool) -> float:
+        out, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=False, keep_mouth=keep))
+        return float(np.abs(out[box].astype(int) - target[box].astype(int)).mean())
+
+    assert mouth_change(True) < mouth_change(False) * 0.25
+
+
 def test_watermark_is_added(engine, target, identity):
     plain, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=False))
     marked, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=True))
