@@ -328,3 +328,22 @@ class VideoWriter:
 
     def __exit__(self, *exc: object) -> None:
         self.close()
+
+
+def to_gif(video: str | Path, out: str | Path, *, fps: int = 12, width: int | None = 720) -> Path:
+    """Convert a video to a looping GIF with a per-clip palette."""
+    exe = ffmpeg_path()
+    if not exe:
+        raise VideoError("ffmpeg is required to write GIFs")
+    scale = f",scale={width}:-2:flags=lanczos" if width else ""
+    graph = (
+        f"fps={fps}{scale},split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];"
+        "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle"
+    )
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [exe, "-v", "error", "-y", "-i", str(video), "-filter_complex", graph, "-loop", "0", str(out)]
+    res = subprocess.run(cmd, capture_output=True, text=True, creationflags=_NO_WINDOW)
+    if res.returncode != 0:
+        raise VideoError(f"gif conversion failed: {res.stderr.strip()[-300:]}")
+    return out

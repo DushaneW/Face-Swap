@@ -2,7 +2,7 @@ import subprocess
 
 import numpy as np
 
-from faceswap.media.ffmpeg import VideoInfo, VideoWriter, ffmpeg_path, iter_frames, probe
+from faceswap.media.ffmpeg import VideoInfo, VideoWriter, ffmpeg_path, iter_frames, probe, to_gif
 
 
 def _make_clip(path, seconds=1, size="320x240", fps=25):
@@ -75,3 +75,13 @@ def test_writer_creates_missing_folders(tmp_path, has_ffmpeg):
     with VideoWriter(out, info, encoder="libx264") as writer:
         writer.write(np.zeros((64, 64, 3), np.uint8))
     assert out.is_file()
+
+
+def test_to_gif(tmp_path, has_ffmpeg):
+    clip = tmp_path / "clip.mp4"
+    _make_clip(clip)
+    gif = to_gif(clip, tmp_path / "out.gif", fps=10, width=160)
+    assert gif.read_bytes()[:6] == b"GIF89a"
+    info = probe(gif)
+    assert info.width == 160
+    assert 8 <= info.frames <= 11

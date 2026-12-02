@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -82,6 +83,7 @@ def cmd_serve(args: argparse.Namespace, cfg: AppConfig) -> int:
 
 def cmd_swap(args: argparse.Namespace, cfg: AppConfig) -> int:
     from faceswap.media import VIDEO_EXTENSIONS, write_image
+    from faceswap.media.ffmpeg import to_gif
     from faceswap.pipeline import VideoRenderer
 
     if not args.source and not args.map:
@@ -98,18 +100,23 @@ def cmd_swap(args: argparse.Namespace, cfg: AppConfig) -> int:
     if target.suffix.lower() in VIDEO_EXTENSIONS:
         if args.faces:
             raise SystemExit(error("--faces only works on images; use --mode largest or --reference for videos"))
-        bar = Bar("render")
-        result = VideoRenderer(engine).render(
-            target,
-            output,
-            identity,
-            settings,
-            reference=reference,
-            start=args.start,
-            max_seconds=args.max_seconds,
-            on_progress=lambda p: bar.update(p.fraction, f"{p.done}/{p.total}  {p.fps:4.1f} fps"),
-        )
-        bar.done()
+        gif = output.suffix.lower() == ".gif"
+        with tempfile.TemporaryDirectory() as tmp:
+            video_out = Path(tmp) / "render.mp4" if gif else output
+            bar = Bar("render")
+            result = VideoRenderer(engine).render(
+                target,
+                video_out,
+                identity,
+                settings,
+                reference=reference,
+                start=args.start,
+                max_seconds=args.max_seconds,
+                on_progress=lambda p: bar.update(p.fraction, f"{p.done}/{p.total}  {p.fps:4.1f} fps"),
+            )
+            bar.done()
+            if gif:
+                to_gif(video_out, output)
         ok(f"{result.frames} frames in {result.elapsed:.1f}s with {result.encoder} -> {output}")
     else:
         t = time.perf_counter()

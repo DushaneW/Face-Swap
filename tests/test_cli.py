@@ -168,3 +168,28 @@ def test_map_puts_a_different_person_on_each_face(real_config, data_dir, tmp_pat
     result = cv2.imread(str(out))
     assert not np.array_equal(result[:, :480], mona)
     assert not np.array_equal(result[:, 480:], pearl)
+
+
+@pytest.mark.models
+def test_video_to_gif(real_config, data_dir, tmp_path, has_ffmpeg):
+    clip = tmp_path / "clip.mp4"
+    writer = cv2.VideoWriter(str(clip), cv2.VideoWriter.fourcc(*"mp4v"), 25, (480, 480))
+    for i in range(10):
+        writer.write(np.roll(cv2.imread(str(data_dir / "mona_lisa.jpg")), i, axis=1))
+    writer.release()
+    out = tmp_path / "out.gif"
+    argv = [
+        "--models-dir",
+        str(real_config.models_path),
+        "swap",
+        "-s",
+        str(data_dir / "pearl_earring.jpg"),
+        "-t",
+        str(clip),
+        "-o",
+        str(out),
+        "--quality",
+        "fast",
+    ]
+    assert main(argv) == 0
+    assert out.read_bytes()[:6] == b"GIF89a"
