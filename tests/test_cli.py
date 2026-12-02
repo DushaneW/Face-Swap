@@ -1,3 +1,5 @@
+import json
+
 import cv2
 import numpy as np
 import pytest
@@ -193,3 +195,11 @@ def test_video_to_gif(real_config, data_dir, tmp_path, has_ffmpeg):
     ]
     assert main(argv) == 0
     assert out.read_bytes()[:6] == b"GIF89a"
+
+
+def test_models_list_json(tmp_path, capsys):
+    assert main(["--models-dir", str(tmp_path), "models", "list", "--json"]) == 0
+    items = json.loads(capsys.readouterr().out)
+    swapper = next(i for i in items if i["key"] == "inswapper_128_fp16")
+    assert swapper["required"] is True
+    assert swapper["present"] is False

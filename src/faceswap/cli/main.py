@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import tempfile
 import time
@@ -167,6 +168,22 @@ def cmd_models(args: argparse.Namespace, cfg: AppConfig) -> int:
     from faceswap.models import MODELS, REQUIRED, ModelStore
 
     store = ModelStore(cfg.models_path)
+    if args.action == "list" and args.json:
+        items = [
+            {
+                "key": k,
+                "file": m.filename,
+                "role": m.role.value,
+                "size_mb": m.size_mb,
+                "required": m.required,
+                "license": m.license,
+                "present": store.is_present(k),
+                "path": str(store.path(k)),
+            }
+            for k, m in MODELS.items()
+        ]
+        print(json.dumps(items, indent=2))
+        return 0
     if args.action == "list":
         rows = [
             [
@@ -336,6 +353,7 @@ def build_parser() -> argparse.ArgumentParser:
     m = sub.add_parser("models", help="list, download or verify models")
     m.add_argument("action", choices=["list", "download", "verify"])
     m.add_argument("which", nargs="?", default="required", help="required | all | <model key>")
+    m.add_argument("--json", action="store_true", help="list: machine-readable output")
     m.set_defaults(func=cmd_models)
 
     d = sub.add_parser("doctor", help="diagnose GPU, ffmpeg and model setup")
