@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "faceswap"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local face swap for photos, video and webcam on ONNX Runtime."
 readme = "README.md"
 license = "MIT"

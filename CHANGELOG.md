@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+- Different identities on different faces: `Engine.swap_mapped`, `faceswap swap --map 0=a.jpg --map 1=b.jpg`.
+- Option to keep the target's mouth for better lip sync (`--keep-mouth`, toggle in the mask panel).
+- Configurable detector size for small faces in group photos (`--det-size`, detection panel).
+- Rendering a video segment from any start time (`--start`, start and length sliders in the UI).
+- CLI: `--faces`, `--reference`, GIF output for videos, `batch --skip-existing`, `models remove`, `models clean`, `config`, `--json` for `models list` and `doctor`, download sizes and ETA on progress bars.
+- Model downloads from a mirror (`FACESWAP_MODEL_MIRROR`) and an offline mode (`FACESWAP_OFFLINE`).
+- Web UI: quality presets, clipboard paste, zoom and pan in the photo viewer, keyboard shortcuts, start/length for videos, encoder shown after a render.
+- Content security policy on all responses.
+- `py.typed`, a guide to the Python API, wheel checks and a release workflow in CI, dependabot.
+- End-to-end tests on public-domain portraits, API job tests and JavaScript unit tests.
+
+### Changed
+- Restoration models are blended through the face mask, so hair and background next to the face are no longer redrawn.
+- Required models are loaded in the background when the server starts.
+- Every preset sets the occlusion mask explicitly.
+- The Docker image runs as an unprivileged user.
+
+### Fixed
+- Videos with odd width or height failed to encode.
+- Writing a video into a folder that did not exist failed.
+- Images over 100 MP were decoded in full; they are now rejected from the header.
+- The upload limit was only applied to videos.
+- Two simultaneous requests could start two GPU jobs.
+- The server left uploads and results in the temp folder after exit.
+- A page reload lost the finished result.
+- One oversized image aborted a whole batch.
+- Progress was not shown when CLI output was piped.
+- Screen readers did not announce job status or progress.
+
 ## 0.2.0
 
 ### Added
