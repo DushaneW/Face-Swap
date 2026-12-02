@@ -27,6 +27,12 @@ def test_index_and_static(client):
     assert client.get("/static/js/main.js").status_code == 200
 
 
+def test_security_headers(client):
+    headers = client.get("/").headers
+    assert "script-src 'self'" in headers["content-security-policy"]
+    assert headers["x-content-type-options"] == "nosniff"
+
+
 def test_health(client):
     assert client.get("/api/health").json()["ok"] is True
 

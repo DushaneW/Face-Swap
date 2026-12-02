@@ -19,6 +19,12 @@ from faceswap.server.routes import ROUTERS
 from faceswap.server.state import SessionStore
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+# the UI sets inline style attributes and shows data:/blob: thumbnails, nothing is loaded from elsewhere
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; "
+    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+)
 
 
 def create_app(engine: Engine, config: AppConfig | None = None, *, workdir: Path | None = None) -> FastAPI:
@@ -70,6 +76,7 @@ def create_app(engine: Engine, config: AppConfig | None = None, *, workdir: Path
             response.headers["Cache-Control"] = "no-cache"
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Content-Security-Policy", CSP)
         return response
 
     app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
