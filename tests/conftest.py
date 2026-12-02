@@ -10,6 +10,7 @@ from faceswap.core.config import AppConfig, load_config
 from faceswap.models import REQUIRED, ModelStore
 
 REPO_MODELS = Path(__file__).resolve().parents[1] / "models"
+DATA = Path(__file__).resolve().parent / "data"
 
 
 @pytest.fixture
@@ -30,6 +31,11 @@ def real_config() -> AppConfig:
     if ModelStore(cfg.models_path).missing(REQUIRED):
         pytest.skip("required models not downloaded (run: faceswap models download)")
     return cfg
+
+
+@pytest.fixture(scope="session")
+def data_dir() -> Path:
+    return DATA
 
 
 @pytest.fixture(scope="session")

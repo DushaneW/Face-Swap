@@ -1,0 +1,69 @@
+import cv2
+import numpy as np
+import pytest
+
+from faceswap.face import similarity
+from faceswap.media import probe, read_image
+from faceswap.pipeline import Engine, Settings, VideoRenderer
+
+pytestmark = pytest.mark.models
+
+
+@pytest.fixture(scope="module")
+def engine(real_config):
+    return Engine(real_config)
+
+
+@pytest.fixture(scope="module")
+def target(data_dir):
+    return read_image(data_dir / "mona_lisa.jpg")
+
+
+@pytest.fixture(scope="module")
+def identity(engine, data_dir):
+    return engine.build_identity([read_image(data_dir / "pearl_earring.jpg")])
+
+
+def _embedding(engine, img):
+    face = max(engine.detect(img), key=lambda f: f.area)
+    return engine.embed(img, face)
+
+
+@pytest.mark.parametrize("boost", [1, 2])
+def test_result_looks_like_the_source(engine, target, identity, boost):
+    out, n = engine.swap_image(target, identity, Settings(boost=boost, enhancer=None, watermark=False))
+    assert n == 1
+    before = similarity(_embedding(engine, target), identity.embedding)
+    after = similarity(_embedding(engine, out), identity.embedding)
+    assert after > before + 0.2
+
+
+def test_background_is_untouched(engine, target, identity):
+    out, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=False))
+    face = max(engine.detect(target), key=lambda f: f.area)
+    x1, y1, x2, y2 = face.bbox.astype(int)
+    diff = (out.astype(int) - target.astype(int)).any(-1)
+    diff[max(0, y1 - 40) : y2 + 40, max(0, x1 - 40) : x2 + 40] = False
+    assert diff.mean() < 0.001
+
+
+def test_watermark_is_added(engine, target, identity):
+    plain, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=False))
+    marked, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=True))
+    h, w = plain.shape[:2]
+    corner = (slice(int(h * 0.85), h), slice(int(w * 0.85), w))
+    assert (plain[corner] != marked[corner]).any()
+
+
+def test_video_render_keeps_every_frame(engine, target, identity, tmp_path, has_ffmpeg):
+    clip = tmp_path / "pan.mp4"
+    writer = cv2.VideoWriter(str(clip), cv2.VideoWriter.fourcc(*"mp4v"), 25, (480, 480))
+    for i in range(20):
+        writer.write(np.roll(target, 2 * i, axis=1))
+    writer.release()
+
+    out = tmp_path / "out.mp4"
+    result = VideoRenderer(engine).render(clip, out, identity, Settings(boost=1, enhancer=None))
+    assert result.frames == 20
+    assert not result.partial
+    assert probe(out).frames == 20
