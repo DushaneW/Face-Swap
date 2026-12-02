@@ -84,9 +84,13 @@ def cmd_swap(args: argparse.Namespace, cfg: AppConfig) -> int:
     from faceswap.media import VIDEO_EXTENSIONS, write_image
     from faceswap.pipeline import VideoRenderer
 
+    if not args.source and not args.map:
+        raise SystemExit(error("give the face to put in with -s PHOTO (or --map INDEX=PHOTO)"))
     engine = _engine(cfg)
     settings = _settings(args)
     _ensure_models(engine, settings.required_models())
+    if args.map:
+        return _swap_mapped(engine, args, settings)
     identity = _identity(engine, args.source)
     reference = engine.build_identity([_read(args.reference)]).embedding if args.reference else None
     target, output = Path(args.target), Path(args.output)
@@ -115,9 +119,23 @@ def cmd_swap(args: argparse.Namespace, cfg: AppConfig) -> int:
     return 0
 
 
+def _swap_mapped(engine, args: argparse.Namespace, settings) -> int:
+    from faceswap.media import VIDEO_EXTENSIONS, write_image
+
+    if Path(args.target).suffix.lower() in VIDEO_EXTENSIONS:
+        raise SystemExit(error("--map only works on images"))
+    mapping = {index: engine.build_identity([_read(path)]) for index, path in args.map}
+    out, n = engine.swap_mapped(_read(args.target), mapping, settings)
+    write_image(out, args.output)
+    ok(f"swapped {n} face(s) -> {args.output}")
+    return 0
+
+
 def cmd_batch(args: argparse.Namespace, cfg: AppConfig) -> int:
     from faceswap.pipeline.batch import find_images, run_batch
 
+    if not args.source:
+        raise SystemExit(error("give the face to put in with -s PHOTO"))
     engine = _engine(cfg)
     settings = _settings(args)
     _ensure_models(engine, settings.required_models())
@@ -247,8 +265,15 @@ def _indices(text: str) -> tuple[int, ...]:
         raise argparse.ArgumentTypeError(f"expected numbers like 0,2 but got '{text}'") from None
 
 
+def _mapping(text: str) -> tuple[int, str]:
+    index, sep, path = text.partition("=")
+    if not sep or not index.strip().isdigit() or not path:
+        raise argparse.ArgumentTypeError(f"expected INDEX=PHOTO, e.g. 0=me.jpg, but got '{text}'")
+    return int(index), path
+
+
 def _add_quality_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("-s", "--source", nargs="+", required=True, help="photo(s) of the face to put in")
+    p.add_argument("-s", "--source", nargs="+", default=[], help="photo(s) of the face to put in")
     p.add_argument(
         "--quality",
         default="balanced",
@@ -283,6 +308,9 @@ def build_parser() -> argparse.ArgumentParser:
     sw.add_argument("-t", "--target", required=True)
     sw.add_argument("-o", "--output", required=True)
     sw.add_argument("--mode", default="all", choices=["all", "largest"])
+    sw.add_argument(
+        "--map", type=_mapping, action="append", metavar="INDEX=PHOTO", help="image: a different person per face"
+    )
     sw.add_argument("--reference", metavar="PHOTO", help="only replace the person shown in this photo")
     sw.add_argument("--faces", type=_indices, metavar="0,2", help="image: only these faces, numbered left to right")
     sw.add_argument("--start", type=float, default=0.0, metavar="SECONDS", help="video: start rendering here")

@@ -24,10 +24,22 @@ def test_models_verify_reports_missing(tmp_path, capsys):
     assert "not downloaded" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("cmd", [["swap", "-t", "x", "-o", "y"], ["batch", "-s", "a"]])
+@pytest.mark.parametrize("cmd", [["swap", "-t", "x"], ["batch", "-s", "a"]])
 def test_required_arguments(cmd):
     with pytest.raises(SystemExit):
         build_parser().parse_args(cmd)
+
+
+@pytest.mark.parametrize("cmd", [["swap", "-t", "x", "-o", "y"], ["batch", "-i", "in", "-o", "out"]])
+def test_a_source_face_is_needed(tmp_path, cmd):
+    with pytest.raises(SystemExit, match="-s PHOTO"):
+        main(["--models-dir", str(tmp_path), *cmd])
+
+
+@pytest.mark.parametrize("value", ["0", "a=b.jpg", "=b.jpg", "1="])
+def test_bad_map_values(value):
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["swap", "-t", "x", "-o", "y", "--map", value])
 
 
 def test_video_range_options():
@@ -127,4 +139,32 @@ def test_reference_only_swaps_that_person(real_config, data_dir, tmp_path):
     assert main(argv) == 0
     result = cv2.imread(str(out))
     assert np.array_equal(result[:, :480], mona)  # left person untouched
+    assert not np.array_equal(result[:, 480:], pearl)
+
+
+@pytest.mark.models
+def test_map_puts_a_different_person_on_each_face(real_config, data_dir, tmp_path):
+    mona, pearl = cv2.imread(str(data_dir / "mona_lisa.jpg")), cv2.imread(str(data_dir / "pearl_earring.jpg"))
+    group = tmp_path / "group.png"
+    cv2.imwrite(str(group), np.hstack([mona, pearl]))
+    out = tmp_path / "out.png"
+    argv = [
+        "--models-dir",
+        str(real_config.models_path),
+        "swap",
+        "-t",
+        str(group),
+        "-o",
+        str(out),
+        "--quality",
+        "fast",
+        "--no-watermark",
+        "--map",
+        f"0={data_dir / 'pearl_earring.jpg'}",
+        "--map",
+        f"1={data_dir / 'mona_lisa.jpg'}",
+    ]
+    assert main(argv) == 0
+    result = cv2.imread(str(out))
+    assert not np.array_equal(result[:, :480], mona)
     assert not np.array_equal(result[:, 480:], pearl)
