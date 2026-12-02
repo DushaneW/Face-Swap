@@ -105,12 +105,7 @@ export function Stage() {
   const statusbar = h("div", { class: "statusbar" }, progress, h("div", { class: "statusbar__row" }, stateEl, stats));
   const el = h("main", { class: "stage" }, notice, toolbar, canvas, scrub, statusbar);
 
-  droppable(canvas, (files) => {
-    const s = store.get();
-    if (s.mode === "photo") { const img = files.filter(isImage); if (img.length) (s.session.identity || s.uploads.source ? A.setPhoto(img[0]) : A.addSources(img)); }
-    else if (s.mode === "video") { const v = files.find(isVideo); if (v) A.setVideo(v); else { const img = files.filter(isImage); if (img.length) A.addSources(img); } }
-    else { const img = files.filter(isImage); if (img.length) A.addSources(img); }
-  }, (f) => isImage(f) || isVideo(f));
+  droppable(canvas, A.receiveFiles, (f) => isImage(f) || isVideo(f));
 
   let previewImg = null;
   let lastPreviewSeq = -1;

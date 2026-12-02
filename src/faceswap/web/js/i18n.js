@@ -83,7 +83,7 @@ const S = {
   "guide.photo.title": ["Zamiana twarzy na zdjęciu", "Swap a face in a photo"],
   "guide.video.title": ["Zamiana twarzy w wideo", "Swap a face in a video"],
   "guide.live.title": ["Zamiana twarzy na żywo", "Live face swap"],
-  "guide.lead": ["Pliki możesz upuścić w dowolnym miejscu tego obszaru.", "You can drop files anywhere in this area."],
+  "guide.lead": ["Pliki możesz upuścić tutaj albo wkleić ze schowka (Ctrl+V).", "Drop files here or paste them from the clipboard (Ctrl+V)."],
   "guide.step.source": ["Dodaj zdjęcia swojej twarzy", "Add photos of your face"],
   "guide.step.photo": ["Dodaj zdjęcie docelowe", "Add a target photo"],
   "guide.step.video": ["Dodaj wideo docelowe", "Add a target video"],

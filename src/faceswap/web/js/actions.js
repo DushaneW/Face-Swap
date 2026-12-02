@@ -1,5 +1,5 @@
 import { api, follow } from "./api.js";
-import { storage } from "./dom.js";
+import { isImage, isVideo, storage } from "./dom.js";
 import { store, setLive } from "./store.js";
 import { toast, toastError } from "./components/toast.js";
 import { t, facesLabel } from "./i18n.js";
@@ -63,6 +63,17 @@ export async function removeSource(id) {
 
 export async function clearSources() {
   try { applySession(await api.clearSources()); } catch (e) { toastError(e); }
+}
+
+// files dropped on the viewer or pasted: the target once a source face exists, otherwise the source
+export function receiveFiles(files) {
+  const s = store.get();
+  const images = files.filter(isImage);
+  const video = files.find(isVideo);
+  if (s.mode === "video" && video) return setVideo(video);
+  if (!images.length) return;
+  if (s.mode === "photo" && (s.session.identity || s.uploads.source)) return setPhoto(images[0]);
+  return addSources(images);
 }
 
 export async function setPhoto(file) {

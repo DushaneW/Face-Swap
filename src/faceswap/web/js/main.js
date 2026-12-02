@@ -47,6 +47,11 @@ async function main() {
 
   setInterval(() => { if (document.visibilityState === "visible" && store.get().job?.state !== "running") A.refreshStatus(); }, 15000);
   window.addEventListener("online", A.refreshStatus);
+  document.addEventListener("paste", (e) => {
+    if (e.target.closest?.("input, textarea")) return;
+    const files = [...(e.clipboardData?.files || [])];
+    if (files.length) { e.preventDefault(); A.receiveFiles(files); }
+  });
   window.addEventListener("beforeunload", (e) => {
     if (store.get().job?.state === "running" || store.get().live.running) e.preventDefault();
   });
