@@ -86,6 +86,14 @@ def test_files_are_private_to_their_session(client, tmp_config, tmp_path):
     assert other.get(url).status_code == 404
 
 
+def test_upload_limit_applies_to_photos(tmp_config, tmp_path):
+    tmp_config.max_upload_mb = 1
+    with TestClient(create_app(Engine(tmp_config), workdir=tmp_path / "w")) as c:
+        r = c.post("/api/photo", files={"file": ("big.png", io.BytesIO(b"\0" * (2 << 20)), "image/png")})
+    assert r.status_code == 413
+    assert r.json() == {"error": "too_large"}
+
+
 def test_bad_device(client):
     assert client.post("/api/device", json={"device": "quantum"}).json() == {"error": "bad_device"}
 

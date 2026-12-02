@@ -39,11 +39,19 @@ def _detect(c: AppContext, frame, threshold: float):
     return c.engine.detect(frame, threshold)
 
 
+def _read(up: UploadFile, c: AppContext) -> bytes:
+    limit = c.config.max_upload_mb << 20
+    data = up.file.read(limit + 1)
+    if len(data) > limit:
+        raise ApiError("too_large", 413)
+    return data
+
+
 @router.post("/sources")
 def add_sources(files: list[UploadFile] = File(...), c: AppContext = Depends(ctx), s: Session = Depends(session)):
     can_analyse = not c.engine.store.missing(["scrfd_2.5g", "arcface_w600k_r50", "open_nsfw"])
     for up in files[: max(0, MAX_SOURCES - len(s.sources))]:
-        data = up.file.read()
+        data = _read(up, c)
         sid = uuid.uuid4().hex[:10]
         entry = SourceEntry(sid, up.filename or "image", len(data), "unreadable")
         try:
@@ -89,7 +97,7 @@ def clear_sources(s: Session = Depends(session)):
 def set_photo(
     file: UploadFile = File(...), threshold: float = 0.5, c: AppContext = Depends(ctx), s: Session = Depends(session)
 ):
-    data = file.file.read()
+    data = _read(file, c)
     frame = decode_image(data)
     if frame is None:
         raise ApiError("unreadable")
