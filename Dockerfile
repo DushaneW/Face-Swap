@@ -11,7 +11,10 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN pip install --no-cache-dir ".[cuda]"
+RUN pip install --no-cache-dir ".[cuda]" \
+ && useradd --create-home --uid 1000 faceswap \
+ && mkdir /data && chown faceswap /data
+USER faceswap
 
 ENV FACESWAP_HOME=/data \
     FACESWAP_MODELS_DIR=/data/models \
