@@ -57,15 +57,20 @@ class Bar:
         self.label = label
         self.start = time.perf_counter()
         self._last = 0.0
+        self._logged = -1
         self.tty = sys.stdout.isatty()
 
     def update(self, frac: float, info: str = "") -> None:
+        if not self.tty:  # logs and CI: one line per 10%
+            step = int(min(max(frac, 0), 1) * 10)
+            if step > self._logged:
+                self._logged = step
+                print(f"{self.label} {step * 10:3d}%  {info}".rstrip(), flush=True)
+            return
         now = time.perf_counter()
         if now - self._last < 0.1 and frac < 1:
             return
         self._last = now
-        if not self.tty:
-            return
         width = max(10, min(40, shutil.get_terminal_size().columns - 50))
         filled = int(width * min(max(frac, 0), 1))
         bar = _FULL * filled + _EMPTY * (width - filled)
