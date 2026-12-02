@@ -6,7 +6,7 @@ import { Header } from "./components/header.js";
 import { Rail } from "./components/rail.js";
 import { Stage } from "./components/viewer.js";
 import { Inspector } from "./components/inspector.js";
-import { Preferences, askConsent } from "./components/dialogs.js";
+import { Preferences, askConsent, showShortcuts } from "./components/dialogs.js";
 
 async function main() {
   // labels are created once, so the language has to be known first
@@ -37,12 +37,19 @@ async function main() {
   render(store.get());
   await A.boot();
 
+  const modes = { 1: "photo", 2: "video", 3: "live" };
   document.addEventListener("keydown", (e) => {
-    if (!(e.key === "Enter" && (e.ctrlKey || e.metaKey))) return;
     const s = store.get();
-    e.preventDefault();
-    if (s.mode === "photo") A.swapPhoto();
-    else if (s.mode === "video") (s.job?.state === "running" ? A.stopJob() : A.renderVideo());
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (s.mode === "photo") A.swapPhoto();
+      else if (s.mode === "video") (s.job?.state === "running" ? A.stopJob() : A.renderVideo());
+      return;
+    }
+    const typing = e.target.closest?.("input, select, textarea, [contenteditable]");
+    if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (modes[e.key]) store.set({ mode: modes[e.key] });
+    else if (e.key === "?") showShortcuts();
   });
 
   setInterval(() => { if (document.visibilityState === "visible" && store.get().job?.state !== "running") A.refreshStatus(); }, 15000);

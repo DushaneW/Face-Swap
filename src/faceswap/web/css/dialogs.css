@@ -75,3 +75,7 @@
   .prefs__nav { grid-auto-flow: column; border-right: 0; border-bottom: 1px solid var(--border); }
   .row-setting { grid-template-columns: 1fr; gap: 8px; }
 }
+
+.shortcuts { margin: 8px 18px 18px; width: calc(100% - 36px); }
+.shortcuts td:first-child { white-space: nowrap; width: 1%; padding-right: 18px; }
+.shortcuts .kbd + .kbd { margin-left: 4px; }

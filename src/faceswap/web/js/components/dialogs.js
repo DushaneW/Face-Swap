@@ -32,6 +32,25 @@ export function askConsent({ readOnly = false } = {}) {
   });
 }
 
+export function showShortcuts() {
+  const dlg = dialog("dialog--narrow");
+  const rows = [
+    [["Ctrl", "Enter"], t("keys.run")],
+    [["Ctrl", "V"], t("keys.paste")],
+    [["1"], t("mode.photo")],
+    [["2"], t("mode.video")],
+    [["3"], t("mode.live")],
+    [["?"], t("keys.help")],
+  ];
+  replace(dlg,
+    h("div", { class: "dialog__head" }, h("h2", { class: "dialog__title" }, t("keys.title")), closeBtn(dlg)),
+    h("table", { class: "models shortcuts" }, h("tbody", {}, rows.map(([keys, label]) => h("tr", {},
+      h("td", {}, keys.map((k) => h("span", { class: "kbd" }, k))),
+      h("td", { class: "models__purpose" }, label))))));
+  dlg.addEventListener("close", () => dlg.remove(), { once: true });
+  dlg.showModal();
+}
+
 export function Preferences() {
   const dlg = dialog();
   const panel = h("div", { class: "prefs__panel" });

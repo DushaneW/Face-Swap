@@ -216,6 +216,10 @@ const S = {
   "consent.c3": ["rozumiesz, że wyniki są oznaczane jako wygenerowane przez AI.", "you understand that results are labelled as AI-generated."],
   "consent.accept": ["Akceptuję", "I agree"],
   "consent.cancel": ["Anuluj", "Cancel"],
+  "keys.title": ["Skróty klawiszowe", "Keyboard shortcuts"],
+  "keys.run": ["Zamień twarz / renderuj wideo", "Swap face / render video"],
+  "keys.paste": ["Wklej obraz ze schowka", "Paste an image"],
+  "keys.help": ["Ta lista", "This list"],
   "close": ["Zamknij", "Close"],
 
   // errors
