@@ -31,6 +31,8 @@ def _settings(args: argparse.Namespace):
     from faceswap.pipeline import preset
 
     override = {"target_mode": getattr(args, "mode", "all"), "watermark": not args.no_watermark}
+    if getattr(args, "faces", None):
+        override.update(target_mode="selected", selected=args.faces)
     if args.enhancer:
         override["enhancer"] = None if args.enhancer == "none" else args.enhancer
     if args.occlusion:
@@ -87,6 +89,8 @@ def cmd_swap(args: argparse.Namespace, cfg: AppConfig) -> int:
     target, output = Path(args.target), Path(args.output)
 
     if target.suffix.lower() in VIDEO_EXTENSIONS:
+        if args.faces:
+            raise SystemExit(error("--faces only works on images; use --mode largest or --reference for videos"))
         bar = Bar("render")
         result = VideoRenderer(engine).render(
             target,
@@ -232,6 +236,13 @@ def cmd_benchmark(args: argparse.Namespace, cfg: AppConfig) -> int:
     return 0
 
 
+def _indices(text: str) -> tuple[int, ...]:
+    try:
+        return tuple(int(x) for x in text.split(",") if x.strip())
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected numbers like 0,2 but got '{text}'") from None
+
+
 def _add_quality_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("-s", "--source", nargs="+", required=True, help="photo(s) of the face to put in")
     p.add_argument(
@@ -268,6 +279,7 @@ def build_parser() -> argparse.ArgumentParser:
     sw.add_argument("-t", "--target", required=True)
     sw.add_argument("-o", "--output", required=True)
     sw.add_argument("--mode", default="all", choices=["all", "largest"])
+    sw.add_argument("--faces", type=_indices, metavar="0,2", help="image: only these faces, numbered left to right")
     sw.add_argument("--start", type=float, default=0.0, metavar="SECONDS", help="video: start rendering here")
     sw.add_argument("--max-seconds", type=float, metavar="SECONDS", help="video: render at most this much")
     sw.set_defaults(func=cmd_swap)

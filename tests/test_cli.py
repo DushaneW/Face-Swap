@@ -82,6 +82,18 @@ def test_batch_skips_images_without_faces(real_config, data_dir, tmp_path, frame
     assert [p.name for p in (tmp_path / "out").iterdir()] == ["face_faceswap.png"]
 
 
+def test_faces_flag_selects_indices():
+    argv = ["swap", "-s", "a.jpg", "-t", "b.jpg", "-o", "c.png", "--faces", "0, 2"]
+    settings = _settings(build_parser().parse_args(argv))
+    assert settings.target_mode == "selected"
+    assert settings.selected == (0, 2)
+
+
+def test_faces_flag_rejects_garbage():
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["swap", "-s", "a", "-t", "b", "-o", "c", "--faces", "left"])
+
+
 def test_settings_from_flags():
     argv = ["swap", "-s", "a.jpg", "-t", "b.jpg", "-o", "c.png", "--det-size", "1024", "--keep-mouth"]
     settings = _settings(build_parser().parse_args(argv))
