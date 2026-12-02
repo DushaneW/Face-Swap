@@ -34,7 +34,7 @@ class SourceIdentity:
 class Engine:
     def __init__(self, config: AppConfig | None = None, *, device: str | None = None):
         self.config = config or load_config()
-        self.store = ModelStore(self.config.models_path)
+        self.store = ModelStore.from_config(self.config)
         self.pool = SessionPool(self.store, device or self.config.device)
         self.detector = FaceDetector(self.pool)
         self._detectors = {self.detector.size: self.detector}

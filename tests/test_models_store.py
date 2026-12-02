@@ -1,8 +1,12 @@
+import functools
+import http.server
+import threading
 import zlib
 from pathlib import Path
 
 import pytest
 
+from faceswap.core.errors import ModelError
 from faceswap.models import MODELS, ModelStore
 from faceswap.models.registry import ModelSpec, Role, get
 from faceswap.models.store import crc32_of
@@ -49,3 +53,52 @@ def test_missing_and_usage(tmp_path: Path):
     store = ModelStore(tmp_path)
     assert store.missing(["scrfd_2.5g"]) == ["scrfd_2.5g"]
     assert store.disk_usage_mb() == 0
+
+
+def _serve(folder: Path):
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(folder))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def _fake_model(monkeypatch: pytest.MonkeyPatch, data: bytes) -> None:
+    spec = ModelSpec(
+        "fake", "fake.onnx", "https://example.invalid/fake.onnx", f"{zlib.crc32(data):08x}", 1, Role.SWAPPER, "MIT"
+    )
+    monkeypatch.setitem(MODELS, "fake", spec)
+
+
+def test_download_from_a_mirror_is_verified(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    data = b"weights" * 10_000
+    _fake_model(monkeypatch, data)
+    (tmp_path / "mirror").mkdir()
+    (tmp_path / "mirror" / "fake.onnx").write_bytes(data)
+    server = _serve(tmp_path / "mirror")
+    try:
+        store = ModelStore(tmp_path / "models", mirror=f"http://127.0.0.1:{server.server_port}/")
+        assert store.url("fake").endswith(f":{server.server_port}/fake.onnx")
+        assert store.ensure("fake").read_bytes() == data
+        assert store.verify("fake")
+    finally:
+        server.shutdown()
+
+
+def test_corrupt_download_is_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _fake_model(monkeypatch, b"the real file")
+    (tmp_path / "mirror").mkdir()
+    (tmp_path / "mirror" / "fake.onnx").write_bytes(b"something else")
+    server = _serve(tmp_path / "mirror")
+    try:
+        store = ModelStore(tmp_path / "models", mirror=f"http://127.0.0.1:{server.server_port}")
+        with pytest.raises(ModelError, match="checksum mismatch"):
+            store.ensure("fake")
+        assert not store.is_present("fake")
+    finally:
+        server.shutdown()
+
+
+def test_offline_mode_never_downloads(tmp_path: Path):
+    with pytest.raises(ModelError) as exc:
+        ModelStore(tmp_path, offline=True).ensure("scrfd_2.5g")
+    assert exc.value.code == "models_missing"

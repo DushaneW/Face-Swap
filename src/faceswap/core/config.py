@@ -35,6 +35,8 @@ class AppConfig:
     max_upload_mb: int = 2048
     video_encoder: str = "auto"  # auto | libx264 | libx265 | h264_nvenc | hevc_nvenc | ...
     video_quality: int = 18  # CRF / CQ, lower is better
+    model_mirror: str | None = None  # base URL of a folder with the .onnx files
+    offline: bool = False  # never download, fail if a model is missing
     open_browser: bool = True
 
     def __post_init__(self) -> None:
@@ -64,6 +66,7 @@ _ENV_CASTS: dict[str, Callable[[str], Any]] = {
     "max_upload_mb": int,
     "video_quality": int,
     "open_browser": _as_bool,
+    "offline": _as_bool,
 }
 
 

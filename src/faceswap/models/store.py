@@ -9,6 +9,7 @@ import zlib
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
+from faceswap.core.config import AppConfig
 from faceswap.core.errors import ModelError
 from faceswap.core.logging import get_logger
 from faceswap.models.registry import MODELS, ModelSpec
@@ -29,14 +30,25 @@ def crc32_of(path: Path) -> str:
 
 
 class ModelStore:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, mirror: str | None = None, offline: bool = False):
         self.root = Path(root)
+        self.mirror = mirror.rstrip("/") if mirror else None
+        self.offline = offline
         self._ledger_path = self.root / ".verified.json"
         self._lock = threading.Lock()
         self._download_locks: dict[str, threading.Lock] = {}
 
+    @classmethod
+    def from_config(cls, cfg: AppConfig) -> ModelStore:
+        return cls(cfg.models_path, mirror=cfg.model_mirror, offline=cfg.offline)
+
     def path(self, key: str) -> Path:
         return self.root / MODELS[key].filename
+
+    def url(self, key: str) -> str:
+        # a mirror is a plain folder of the .onnx files
+        spec = MODELS[key]
+        return f"{self.mirror}/{spec.filename}" if self.mirror else spec.url
 
     def is_present(self, key: str) -> bool:
         return self.path(key).is_file()
@@ -82,6 +94,8 @@ class ModelStore:
         lock = self._download_locks.setdefault(key, threading.Lock())
         with lock:
             if not path.is_file():
+                if self.offline:
+                    raise ModelError(f"{path.name} is missing and offline mode is on", code="models_missing")
                 self._download(MODELS[key], progress)
         return path
 
@@ -100,7 +114,7 @@ class ModelStore:
         part = self.root / f"{spec.filename}.part"
         for attempt in range(1, _RETRIES + 1):
             try:
-                self._fetch(spec, part, progress)
+                self._fetch(self.url(spec.key), spec, part, progress)
                 break
             except (urllib.error.URLError, OSError, TimeoutError) as exc:
                 if attempt == _RETRIES:
@@ -118,12 +132,12 @@ class ModelStore:
         log.info("%s downloaded and verified", spec.filename)
 
     @staticmethod
-    def _fetch(spec: ModelSpec, part: Path, progress: ProgressFn | None) -> None:
+    def _fetch(url: str, spec: ModelSpec, part: Path, progress: ProgressFn | None) -> None:
         offset = part.stat().st_size if part.exists() else 0
         headers = {"User-Agent": "FaceSwap"}
         if offset:
             headers["Range"] = f"bytes={offset}-"
-        req = urllib.request.Request(spec.url, headers=headers)
+        req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=60) as resp:
             if offset and resp.status != 206:  # no Range support, restart
                 offset = 0

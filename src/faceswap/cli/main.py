@@ -179,7 +179,7 @@ def cmd_batch(args: argparse.Namespace, cfg: AppConfig) -> int:
 def cmd_models(args: argparse.Namespace, cfg: AppConfig) -> int:
     from faceswap.models import MODELS, REQUIRED, ModelStore
 
-    store = ModelStore(cfg.models_path)
+    store = ModelStore.from_config(cfg)
     if args.action == "list" and args.json:
         items = [
             {
@@ -256,7 +256,7 @@ def cmd_doctor(args: argparse.Namespace, cfg: AppConfig) -> int:
     if ff:
         check("ffprobe", bool(ffprobe_path()), ffprobe_path() or "missing: rotation metadata is ignored")
         check("encoders", True, f"{', '.join(usable_encoders()) or 'none'}; auto picks {pick_encoder()}")
-    store = ModelStore(cfg.models_path)
+    store = ModelStore.from_config(cfg)
     missing = store.missing(REQUIRED)
     check(
         "models",
