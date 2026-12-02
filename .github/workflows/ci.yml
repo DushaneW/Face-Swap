@@ -44,6 +44,24 @@ jobs:
       # Model-dependent tests skip themselves: weights are not redistributed in CI.
       - run: pytest --cov --cov-report=term-missing:skip-covered
 
+  package:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build
+      - run: python scripts/check_wheel.py dist
+      - name: Install the wheel into a clean venv
+        run: |
+          python -m venv /tmp/w
+          /tmp/w/bin/pip install dist/*.whl onnxruntime
+          /tmp/w/bin/faceswap --version
+          /tmp/w/bin/python -c "import faceswap.server"
+
   frontend:
     runs-on: ubuntu-latest
     steps:
