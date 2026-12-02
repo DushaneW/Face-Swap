@@ -31,6 +31,8 @@ def _settings(args: argparse.Namespace):
     from faceswap.pipeline import preset
 
     override = {"target_mode": getattr(args, "mode", "all"), "watermark": not args.no_watermark}
+    if getattr(args, "reference", None):
+        override["target_mode"] = "reference"
     if getattr(args, "faces", None):
         override.update(target_mode="selected", selected=args.faces)
     if args.enhancer:
@@ -86,6 +88,7 @@ def cmd_swap(args: argparse.Namespace, cfg: AppConfig) -> int:
     settings = _settings(args)
     _ensure_models(engine, settings.required_models())
     identity = _identity(engine, args.source)
+    reference = engine.build_identity([_read(args.reference)]).embedding if args.reference else None
     target, output = Path(args.target), Path(args.output)
 
     if target.suffix.lower() in VIDEO_EXTENSIONS:
@@ -97,6 +100,7 @@ def cmd_swap(args: argparse.Namespace, cfg: AppConfig) -> int:
             output,
             identity,
             settings,
+            reference=reference,
             start=args.start,
             max_seconds=args.max_seconds,
             on_progress=lambda p: bar.update(p.fraction, f"{p.done}/{p.total}  {p.fps:4.1f} fps"),
@@ -105,7 +109,7 @@ def cmd_swap(args: argparse.Namespace, cfg: AppConfig) -> int:
         ok(f"{result.frames} frames in {result.elapsed:.1f}s with {result.encoder} -> {output}")
     else:
         t = time.perf_counter()
-        out, n = engine.swap_image(_read(str(target)), identity, settings)
+        out, n = engine.swap_image(_read(str(target)), identity, settings, reference)
         write_image(out, output)
         ok(f"swapped {n} face(s) in {(time.perf_counter() - t) * 1000:.0f} ms -> {output}")
     return 0
@@ -279,6 +283,7 @@ def build_parser() -> argparse.ArgumentParser:
     sw.add_argument("-t", "--target", required=True)
     sw.add_argument("-o", "--output", required=True)
     sw.add_argument("--mode", default="all", choices=["all", "largest"])
+    sw.add_argument("--reference", metavar="PHOTO", help="only replace the person shown in this photo")
     sw.add_argument("--faces", type=_indices, metavar="0,2", help="image: only these faces, numbered left to right")
     sw.add_argument("--start", type=float, default=0.0, metavar="SECONDS", help="video: start rendering here")
     sw.add_argument("--max-seconds", type=float, metavar="SECONDS", help="video: render at most this much")

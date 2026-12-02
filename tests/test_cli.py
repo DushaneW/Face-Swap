@@ -1,4 +1,5 @@
 import cv2
+import numpy as np
 import pytest
 
 from faceswap import __version__
@@ -99,3 +100,31 @@ def test_settings_from_flags():
     settings = _settings(build_parser().parse_args(argv))
     assert settings.det_size == 1024
     assert settings.keep_mouth
+
+
+@pytest.mark.models
+def test_reference_only_swaps_that_person(real_config, data_dir, tmp_path):
+    mona, pearl = cv2.imread(str(data_dir / "mona_lisa.jpg")), cv2.imread(str(data_dir / "pearl_earring.jpg"))
+    group = tmp_path / "group.png"
+    cv2.imwrite(str(group), np.hstack([mona, pearl]))
+    out = tmp_path / "out.png"
+    argv = [
+        "--models-dir",
+        str(real_config.models_path),
+        "swap",
+        "-s",
+        str(data_dir / "mona_lisa.jpg"),
+        "-t",
+        str(group),
+        "-o",
+        str(out),
+        "--quality",
+        "fast",
+        "--no-watermark",
+        "--reference",
+        str(data_dir / "pearl_earring.jpg"),
+    ]
+    assert main(argv) == 0
+    result = cv2.imread(str(out))
+    assert np.array_equal(result[:, :480], mona)  # left person untouched
+    assert not np.array_equal(result[:, 480:], pearl)
