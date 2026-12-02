@@ -95,21 +95,25 @@ class Engine:
         latent = self.swapper.latent(identity.embedding)
         out = frame
         for face in targets:
-            out = self.swapper.swap(
-                out,
-                face,
-                latent,
-                boost=s.boost,
-                occlusion=s.occlusion,
-                regions=s.mask_regions(),
-                color_fix=s.color_fix,
-                mask_blur=s.mask_blur,
-            )
-            if s.enhancer:
-                out = self.enhancer.enhance(
-                    out, face, s.enhancer, s.enhancer_strength, s.codeformer_fidelity, regions=s.mask_regions()
-                )
+            out = self._swap_one(out, face, latent, s)
         return out, len(targets)
+
+    def _swap_one(self, frame: np.ndarray, face: Face, latent: np.ndarray, s: Settings) -> np.ndarray:
+        out = self.swapper.swap(
+            frame,
+            face,
+            latent,
+            boost=s.boost,
+            occlusion=s.occlusion,
+            regions=s.mask_regions(),
+            color_fix=s.color_fix,
+            mask_blur=s.mask_blur,
+        )
+        if s.enhancer:
+            out = self.enhancer.enhance(
+                out, face, s.enhancer, s.enhancer_strength, s.codeformer_fidelity, regions=s.mask_regions()
+            )
+        return out
 
     def swap_image(
         self, frame: np.ndarray, identity: SourceIdentity, s: Settings, reference: np.ndarray | None = None
@@ -117,6 +121,20 @@ class Engine:
         self.filter.check(frame)
         with self.lock:
             out, n = self.swap_frame(frame, identity, s, reference)
+        if n == 0:
+            raise NoFaceError("target")
+        return (add_label(out) if s.watermark else out), n
+
+    def swap_mapped(self, frame: np.ndarray, mapping: dict[int, SourceIdentity], s: Settings) -> tuple[np.ndarray, int]:
+        """Give each target face its own identity. Keys are face indices in left-to-right order."""
+        self.filter.check(frame)
+        with self.lock:
+            faces = self.detector.detect(frame, s.det_threshold)
+            out, n = frame, 0
+            for index, identity in sorted(mapping.items()):
+                if 0 <= index < len(faces):
+                    out = self._swap_one(out, faces[index], self.swapper.latent(identity.embedding), s)
+                    n += 1
         if n == 0:
             raise NoFaceError("target")
         return (add_label(out) if s.watermark else out), n

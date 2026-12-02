@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
+from faceswap.core.errors import NoFaceError
 from faceswap.face import similarity
 from faceswap.media import probe, read_image
 from faceswap.pipeline import Engine, Settings, VideoRenderer
@@ -69,6 +70,27 @@ def test_enhancer_does_not_touch_hair_beside_the_face(engine, target, identity):
     plain, _ = engine.swap_image(target, identity, Settings(enhancer=None, watermark=False))
     enhanced, _ = engine.swap_image(target, identity, Settings(enhancer="gfpgan", enhancer_strength=1, watermark=False))
     assert np.abs(enhanced[beside].astype(int) - plain[beside].astype(int)).mean() < 0.5
+
+
+def test_each_face_gets_its_own_identity(engine, target, data_dir):
+    pearl = read_image(data_dir / "pearl_earring.jpg")
+    group = np.hstack([target, pearl])  # Mona Lisa left, Vermeer right
+    mona_id = engine.build_identity([target])
+    pearl_id = engine.build_identity([pearl])
+    out, n = engine.swap_mapped(group, {0: pearl_id, 1: mona_id}, Settings(enhancer=None, watermark=False))
+    assert n == 2
+    left, right = sorted(engine.detect(out), key=lambda f: f.bbox[0])
+    assert similarity(engine.embed(out, left), pearl_id.embedding) > similarity(
+        engine.embed(out, left), mona_id.embedding
+    )
+    assert similarity(engine.embed(out, right), mona_id.embedding) > similarity(
+        engine.embed(out, right), pearl_id.embedding
+    )
+
+
+def test_mapping_to_missing_faces_raises(engine, target, identity):
+    with pytest.raises(NoFaceError):
+        engine.swap_mapped(target, {5: identity}, Settings(enhancer=None))
 
 
 def test_watermark_is_added(engine, target, identity):
