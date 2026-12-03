@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-git clone https://github.com/DushaneW/face-swap.git && cd face-swap
+git clone https://github.com/DushaneW/Face-Swap.git && cd Face-Swap
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -e ".[cuda,dev]"                          # or ".[cpu,dev]"; never both runtimes
 pre-commit install

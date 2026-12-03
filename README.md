@@ -1,6 +1,6 @@
 # Face Swap
 
-[![CI](https://github.com/DushaneW/face-swap/actions/workflows/ci.yml/badge.svg)](https://github.com/DushaneW/face-swap/actions/workflows/ci.yml)
+[![CI](https://github.com/DushaneW/Face-Swap/actions/workflows/ci.yml/badge.svg)](https://github.com/DushaneW/Face-Swap/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10--3.12-3776AB)
 ![License](https://img.shields.io/badge/code-MIT-informational)
 ![Runtime](https://img.shields.io/badge/ONNX%20Runtime-CUDA%20%7C%20TensorRT%20%7C%20DirectML%20%7C%20CPU-555)
@@ -44,15 +44,15 @@ Requirements: Python 3.10–3.12, an NVIDIA GPU (CUDA) or any DirectX 12 GPU on 
 
 ```bat
 :: Windows
-git clone https://github.com/DushaneW/face-swap.git
-cd face-swap
+git clone https://github.com/DushaneW/Face-Swap.git
+cd Face-Swap
 install.bat
 start.bat
 ```
 
 ```bash
 # Linux / macOS
-git clone https://github.com/DushaneW/face-swap.git && cd face-swap
+git clone https://github.com/DushaneW/Face-Swap.git && cd Face-Swap
 ./install.sh
 source .venv/bin/activate && faceswap serve
 ```
