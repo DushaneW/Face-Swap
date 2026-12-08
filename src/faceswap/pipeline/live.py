@@ -108,14 +108,17 @@ class LiveSession:
         )
         return out, 1
 
+    def step(self, frame: np.ndarray, identity: SourceIdentity, t: float) -> tuple[np.ndarray, int]:
+        """`swap` plus the periodic content check; a flagged frame comes back black."""
+        self._count += 1
+        if self._count % self.SAFETY_EVERY == 1 and self.engine.filter.is_explicit(frame):
+            return np.zeros_like(frame), 0
+        return self.swap(frame, identity, t)
+
     def process(self, jpeg: bytes, identity: SourceIdentity) -> LiveFrame | None:
         t0 = time.perf_counter()
         frame = decode_image(jpeg)
         if frame is None:
             return None
-        self._count += 1
-        if self._count % self.SAFETY_EVERY == 1 and self.engine.filter.is_explicit(frame):
-            out, n = frame * 0, 0
-        else:
-            out, n = self.swap(frame, identity, t0)
+        out, n = self.step(frame, identity, t0)
         return LiveFrame(encode_jpeg(out, 88), n, (time.perf_counter() - t0) * 1000)

@@ -176,6 +176,42 @@ def cmd_batch(args: argparse.Namespace, cfg: AppConfig) -> int:
     return 0
 
 
+def cmd_live(args: argparse.Namespace, cfg: AppConfig) -> int:
+    from faceswap.cli.live import KEYS, LiveLoop, open_virtual_camera
+    from faceswap.media.camera import open_source
+
+    engine = _engine(cfg)
+    _ensure_models(engine, ["scrfd_2.5g", "arcface_w600k_r50", "inswapper_128_fp16", "bisenet_resnet_34", "open_nsfw"])
+    identity = _identity(engine, args.source)
+    if engine.pool.device == "cpu":
+        warn("running on CPU: expect a few frames per second at best")
+    source = open_source(args.input, args.width, args.height, loop=args.loop)
+    ok(f"{args.input}: {source.width}x{source.height} at {source.fps:.0f} fps")
+    virtual = open_virtual_camera(source.width, source.height, source.fps) if args.virtual_cam else None
+    if virtual is not None:
+        ok(f"virtual camera: {virtual.device}")
+    if not args.no_window:
+        print(f"  {KEYS}")
+    loop = LiveLoop(
+        engine,
+        identity,
+        source,
+        boost=args.size // 128,
+        mirror=not args.no_mirror,
+        window=not args.no_window,
+        virtual=virtual,
+        log=ok,
+    )
+    try:
+        stats = loop.run(args.max_frames)
+    finally:
+        source.close()
+        if virtual is not None:
+            virtual.close()
+    ok(f"{stats.frames} frames, face swapped in {stats.swapped}, {stats.mean_ms:.1f} ms per frame on average")
+    return 0
+
+
 def cmd_models(args: argparse.Namespace, cfg: AppConfig) -> int:
     from faceswap.models import MODELS, REQUIRED, ModelStore
 
@@ -393,6 +429,19 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--mode", default="all", choices=["all", "largest"])
     b.add_argument("--skip-existing", action="store_true", help="leave images that already have an output alone")
     b.set_defaults(func=cmd_batch)
+
+    lv = sub.add_parser("live", help="swap your webcam in a local window, optionally into a virtual camera")
+    lv.add_argument("-s", "--source", nargs="+", required=True, help="photo(s) of the face to put in")
+    lv.add_argument("-i", "--input", default="0", help="camera index or a video file to use instead (default 0)")
+    lv.add_argument("--size", type=int, default=128, choices=[128, 256], help="swap resolution, 256 is sharper")
+    lv.add_argument("--width", type=int, default=1280, help="requested camera width")
+    lv.add_argument("--height", type=int, default=720, help="requested camera height")
+    lv.add_argument("--virtual-cam", action="store_true", help="also send the result to a virtual camera")
+    lv.add_argument("--no-window", action="store_true", help="no preview window (with --virtual-cam)")
+    lv.add_argument("--no-mirror", action="store_true", help="show the preview unmirrored")
+    lv.add_argument("--loop", action="store_true", help="video input: start over at the end")
+    lv.add_argument("--max-frames", type=int, metavar="N", help="stop after N frames")
+    lv.set_defaults(func=cmd_live)
 
     m = sub.add_parser("models", help="list, download or verify models")
     m.add_argument("action", choices=["list", "download", "verify", "remove", "clean"])
