@@ -21,6 +21,7 @@
 
 .btn--danger { border-color: var(--border); color: var(--danger); }
 .btn--danger:hover:not(:disabled) { background: var(--danger-weak); }
+.icon--rec { color: var(--danger); }
 
 .btn--ghost { background: transparent; border-color: transparent; color: var(--text-2); }
 .btn--ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }

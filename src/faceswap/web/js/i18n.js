@@ -73,6 +73,12 @@ const S = {
   "live.deniedBody": ["Zezwól przeglądarce na użycie kamery i spróbuj ponownie.", "Allow camera access in your browser and try again."],
   "live.idle": ["Kamera wyłączona", "Camera off"],
   "live.running": ["Na żywo", "Live"],
+  "live.snapshot": ["Zrzut klatki", "Snapshot"],
+  "live.record": ["Nagrywaj", "Record"],
+  "live.recordStop": ["Zakończ nagrywanie", "Stop recording"],
+  "live.recordFailed": ["Ta przeglądarka nie nagrywa wideo z płótna", "This browser cannot record the canvas"],
+  "live.recordHint": ["Nagranie zapisze się w pobranych plikach po zatrzymaniu.", "The recording is saved to your downloads when you stop."],
+  "stat.rec": ["nagr.", "rec"],
   "live.note": ["Na żywo wyostrzanie jest wyłączone, żeby utrzymać niskie opóźnienie. Wymaga GPU.", "Enhancement is off in live mode to keep latency low. Needs a GPU."],
   "insp.liveQuality": ["Na żywo: 128 px jest najpłynniejsze, 256 px ostrzejsze, ale wolniejsze.", "Live: 128 px is the smoothest, 256 px is sharper but slower."],
 

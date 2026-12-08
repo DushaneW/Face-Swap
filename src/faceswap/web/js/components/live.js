@@ -3,6 +3,7 @@ import { store, setLive } from "../store.js";
 import { toast, toastError } from "./toast.js";
 import { t } from "../i18n.js";
 import * as A from "../actions.js";
+import { Recorder, snapshot, pickType } from "./recorder.js";
 
 let stream = null;
 let ws = null;
@@ -19,6 +20,7 @@ const CAPTURE_W = 720;
 const video = h("video", { autoplay: true, muted: true, playsinline: true });
 const output = h("img", { alt: "" });
 const grab = document.createElement("canvas");
+const recorder = new Recorder(output);
 
 function liveSettings() {
   const s = store.get().settings;
@@ -110,13 +112,21 @@ async function start() {
   setLive({ running: true, fps: 0, ms: 0, faces: 0, latency: 0 });
 }
 
+function toggleRecording() {
+  if (recorder.active) recorder.stop();
+  else if (!output.naturalWidth) return; // nothing swapped yet, the model may still be warming up
+  else if (!recorder.start()) { toast({ kind: "error", title: t("live.recordFailed") }); return; }
+  setLive({ recording: recorder.active });
+}
+
 function stop() {
+  recorder.stop();
   stream?.getTracks().forEach((tr) => tr.stop());
   stream = null;
   if (ws) { ws.onclose = null; ws.close(); ws = null; }
   sentAt.clear();
   output.removeAttribute("src");
-  setLive({ running: false, fps: 0, ms: 0, faces: 0, latency: 0 });
+  setLive({ running: false, recording: false, fps: 0, ms: 0, faces: 0, latency: 0 });
 }
 
 store.subscribe((s, changed) => {
@@ -131,5 +141,9 @@ export const camera = {
   start, stop,
   restart: async () => { stop(); await start(); },
   devices: () => devices,
+  toggleRecording,
+  canRecord: () => !!pickType(),
+  recordedSeconds: () => recorder.elapsed(),
+  snapshot: () => snapshot(output),
   video, output,
 };

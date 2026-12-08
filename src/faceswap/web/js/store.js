@@ -50,7 +50,7 @@ export const store = createStore({
   maxSeconds: 0,
   picking: false,                  // video: picking reference person
   pickFrame: null,                 // {t, image, faces}
-  live: { running: false, fps: 0, ms: 0, faces: 0, deviceId: storage.get("camera", ""), mirror: storage.get("mirror", true), pip: false },
+  live: { running: false, fps: 0, ms: 0, faces: 0, deviceId: storage.get("camera", ""), mirror: storage.get("mirror", true), pip: false, recording: false },
   inspectorOpen: false,
 });
 

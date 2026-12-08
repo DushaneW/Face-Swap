@@ -307,9 +307,17 @@ export function Stage() {
   }
 
   function liveToolbar(s) {
+    const rec = s.live.recording;
+    const tools = s.live.running && [
+      h("button", { type: "button", class: "btn", onclick: () => camera.snapshot() }, icon("camera", 14), t("live.snapshot")),
+      camera.canRecord() && h("button", {
+        type: "button", class: rec ? "btn btn--danger" : "btn", "aria-pressed": String(rec),
+        title: t("live.recordHint"), onclick: () => camera.toggleRecording(),
+      }, rec ? icon("stop", 14) : icon("record", 14, "icon--rec"), t(rec ? "live.recordStop" : "live.record")),
+    ];
     replace(toolbar,
       h("div", { class: "toolbar__title" }, h("span", { class: "toolbar__name" }, s.live.running ? t("live.running") : t("live.idle"))),
-      h("div", { class: "toolbar__tools" }));
+      h("div", { class: "toolbar__tools" }, tools));
   }
 
   function liveCanvas(s) {
@@ -365,6 +373,7 @@ export function Stage() {
     if (s.mode === "live" && s.live.running) {
       dot = "dot--busy"; text = t("live.running");
       st.push(["fps", String(s.live.fps)], [t("stat.latency"), `${s.live.latency || 0} ms`], [t("stat.faces"), String(s.live.faces)]);
+      if (s.live.recording) st.push([t("stat.rec"), fmtTime(camera.recordedSeconds(), false)]);
     }
 
     replace(stateEl, h("span", { class: `dot ${dot}` }), h("span", { class: "ellipsis" }, text));
@@ -397,7 +406,7 @@ export function Stage() {
       }
     } else {
       scrub.hidden = true;
-      if (changedKey("toolbar", JSON.stringify(["live", s.live.running]))) liveToolbar(s);
+      if (changedKey("toolbar", JSON.stringify(["live", s.live.running, s.live.recording]))) liveToolbar(s);
       if (changedKey("canvas", JSON.stringify(["live", s.live.running, s.live.pip, s.live.mirror, s.session.identity > 0, camera.video.videoWidth]))) liveCanvas(s);
     }
     renderStatus(s);
