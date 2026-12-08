@@ -73,8 +73,8 @@ const S = {
   "live.deniedBody": ["Zezwól przeglądarce na użycie kamery i spróbuj ponownie.", "Allow camera access in your browser and try again."],
   "live.idle": ["Kamera wyłączona", "Camera off"],
   "live.running": ["Na żywo", "Live"],
-  "live.note": ["Na żywo używa rozdzielczości 128 px i wyłącza wyostrzanie, aby utrzymać niskie opóźnienie. Wymaga GPU.", "Live uses 128 px swap resolution and turns enhancement off to keep latency low. Needs a GPU."],
-  "insp.liveFixed": ["W trybie na żywo stałe: 128 px", "Fixed in live mode: 128 px"],
+  "live.note": ["Na żywo wyostrzanie jest wyłączone, żeby utrzymać niskie opóźnienie. Wymaga GPU.", "Enhancement is off in live mode to keep latency low. Needs a GPU."],
+  "insp.liveQuality": ["Na żywo: 128 px jest najpłynniejsze, 256 px ostrzejsze, ale wolniejsze.", "Live: 128 px is the smoothest, 256 px is sharper but slower."],
 
   // viewer
   "view.original": ["Oryginał", "Original"],

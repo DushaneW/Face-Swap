@@ -154,9 +154,11 @@ export function Inspector() {
       watermark.set(st.watermark);
     }
     const live = s.mode === "live";
-    gSwap.setSummary(live ? "128px" : `${128 * st.boost}px`);
-    gSwap.body.classList.toggle("field--disabled", live);
-    qualityNote.textContent = live ? t("insp.liveFixed") : t("insp.qualityNote");
+    const liveBoost = st.boost === 2 ? 2 : 1; // the server caps live mode the same way
+    gSwap.setSummary(`${128 * (live ? liveBoost : st.boost)}px`);
+    presetSeg.el.classList.toggle("field--disabled", live);
+    quality.setDisabled({ 4: live });
+    qualityNote.textContent = live ? t("insp.liveQuality") : t("insp.qualityNote");
     gEnh.setSummary(live || !st.enhancer ? t("insp.off") : enhancer.el.querySelector("select").selectedOptions[0]?.textContent || "");
     gDet.setSummary(`${fix2(st.det_threshold)} · ${st.det_size}`);
     gMask.setSummary([st.face_parser && "parser", st.occlusion && "occl."].filter(Boolean).join(" · "));

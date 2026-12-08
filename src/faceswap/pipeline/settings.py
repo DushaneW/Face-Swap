@@ -63,7 +63,7 @@ class Settings:
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None, **override: Any) -> Settings:
         names = {f.name for f in dataclasses.fields(cls)}
-        values = {k: v for k, v in (data or {}).items() if k in names}
+        values = {k: v for k, v in (data or {}).items() if k in names and k not in override}
         if values.get("enhancer") in ("", "none", "off"):
             values["enhancer"] = None
         for key in ("boost", "det_size"):

@@ -22,8 +22,8 @@ const grab = document.createElement("canvas");
 
 function liveSettings() {
   const s = store.get().settings;
-  // 256px halves the frame rate, enhancers are far too slow
-  return { ...s, enhancer: null, boost: 1 };
+  // 512px and the restoration models are too slow for a camera feed
+  return { ...s, enhancer: null, boost: s.boost === 2 ? 2 : 1 };
 }
 
 async function refreshDevices() {

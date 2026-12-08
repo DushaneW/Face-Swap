@@ -35,6 +35,13 @@ def test_mask_is_recomputed_when_the_input_changes():
     assert inner.calls == 4
 
 
+@pytest.mark.parametrize(("asked", "used"), [(1, 1), (2, 2), (4, 1), ("2", 2), (None, 1)])
+def test_live_quality_is_limited_to_128_or_256(asked, used):
+    settings = LiveSession.configure({"boost": asked, "enhancer": "codeformer"})
+    assert settings.boost == used
+    assert settings.enhancer is None
+
+
 @pytest.fixture(scope="module")
 def frames(data_dir):
     face = read_image(data_dir / "mona_lisa.jpg")

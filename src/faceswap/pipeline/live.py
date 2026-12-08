@@ -68,7 +68,9 @@ class LiveSession:
 
     @staticmethod
     def configure(data: dict) -> Settings:
-        return Settings.from_dict(data, target_mode="largest", boost=1, enhancer=None)
+        # 512 px and the restoration models are far too slow for a camera feed
+        boost = 2 if str(data.get("boost")) == "2" else 1
+        return Settings.from_dict(data, target_mode="largest", boost=boost, enhancer=None)
 
     def update_settings(self, data: dict) -> None:
         self.settings = self.configure(data)
