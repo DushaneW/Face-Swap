@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `faceswap live`: the webcam swap in a local window, with `--virtual-cam` to use the result as a camera in call and streaming apps (`virtualcam` extra). Takes a video file in place of the camera.
+- Recording (MP4 or WebM) and PNG snapshots of the live output in the web app.
+- 256 px swap resolution in live mode.
+
+### Changed
+- Live mode recomputes the face mask every third frame: about 18 ms less per frame, 19 fps instead of 13 at 720p on an RTX 5060 Laptop GPU.
+- Live mode keeps swapping for up to 0.3 s when the detector misses the face, instead of showing the original face for a frame.
+
+### Fixed
+- A malformed value for a setting that live mode overrides could fail the request.
+
 ## 0.3.0
 
 ### Added

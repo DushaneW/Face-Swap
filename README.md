@@ -15,7 +15,7 @@ Face swapping for photos, video and webcam that runs on your own machine. Built 
 
 - **2026-12-02** v0.3.0: a different person per face, keep-original-mouth for lip sync, small-face detection, video segments and GIF output, presets, zoom and clipboard paste in the UI, model mirror and offline mode, and fixes for odd-sized videos, huge images and concurrent jobs.
 - **2026-11-30** v0.2.0: installable package and CLI, threaded FFmpeg video pipeline with NVENC, One Euro tracking for video, verified model downloads, test suite and CI. See the [changelog](CHANGELOG.md).
-- **2026-11-30** v0.1.0: first release with photo, video and live modes .
+- **2026-11-30** v0.1.0: first release with photo, video and live modes.
 
 ## Results
 
@@ -34,7 +34,7 @@ Only the identity changes. Expression, head pose, lighting, hair and background 
 
 Left: original, right: Face Swap, `balanced` preset. The clips are synthetic zoom, pan and rotation moves over the paintings, made with `scripts/make_readme_media.py motion`. The face stays locked through the motion thanks to per-face One Euro landmark filtering.
 
-Live mode runs the same pipeline on a webcam at about 17 fps with roughly 55 ms latency on an RTX 5060 Laptop GPU.
+Live mode runs the same pipeline on a webcam at about 19 fps (53 ms per 720p frame) on an RTX 5060 Laptop GPU, in the browser or in a local window that can feed a virtual camera.
 
 All source images are public-domain paintings; see [credits](docs/media/CREDITS.md).
 
@@ -71,7 +71,7 @@ Docker (NVIDIA): `docker build -t faceswap . && docker run --gpus all -p 7860:78
 
 - **Photo**: add one or more photos of your face and a target photo (drop, browse or paste with Ctrl+V). Click the detected faces to pick which ones to replace. Compare before/after with the slider, zoom in with the mouse wheel and download the PNG.
 - **Video**: replace everyone, the largest face, or one person you pick from any frame. Choose where to start and how long to render, watch a live preview and cancel at any time.
-- **Live**: webcam in, swapped stream out.
+- **Live**: webcam in, swapped stream out. 128 px is the smoothest; 256 px is sharper at about a third of the frame rate. Save a snapshot or record the output to MP4 (WebM in browsers without MP4 recording).
 
 The right-hand panel has quality presets, the restoration model, masks (including keeping the original mouth for lip sync) and the detector settings; a larger detector finds small faces in group photos. Press `?` for keyboard shortcuts.
 
@@ -88,6 +88,17 @@ faceswap swap -t group.jpg -o out.png --map 0=me.jpg --map 1=friend.jpg         
 faceswap swap -s me.jpg -t crowd.jpg -o out.png --det-size 1024                  # find small faces
 faceswap batch -s me.jpg -i ./photos -o ./out -r --format jpg --skip-existing
 ```
+
+Live without the browser:
+
+```bash
+faceswap live -s me.jpg                         # preview window, camera 0
+faceswap live -s me.jpg --virtual-cam           # also a webcam for Zoom, Meet, Teams, Discord or OBS
+faceswap live -s me.jpg -i 1 --size 256         # second camera, sharper swap
+faceswap live -s me.jpg -i clip.mp4 --no-window # a video file in place of the camera
+```
+
+In the window, space pauses the swap, `m` mirrors the preview, `s` saves a PNG and `q` quits. The virtual camera needs `pip install -e ".[cuda,virtualcam]"` plus OBS Studio on Windows and macOS (it provides the camera driver) or v4l2loopback on Linux. Pick "OBS Virtual Camera" as the camera in the other app.
 
 Maintenance:
 
@@ -121,7 +132,7 @@ To use the engine from your own code, see [docs/python-api.md](docs/python-api.m
 | detection (SCRFD 640) | 13.6 ms |
 | swap at 128 / 256 / 512 px | 54 / 124 / 444 ms |
 | GFPGAN restoration | 95 ms |
-| live, end to end | ~55 ms (17 fps) |
+| live, 720p, end to end at 128 / 256 px | 53 / 155 ms (19 / 6 fps) |
 
 TensorRT (`--device tensorrt`, needs the TensorRT libraries installed) is the fastest option on NVIDIA cards.
 

@@ -56,6 +56,15 @@ decode thread ──Queue(16)──► GPU thread ──Queue(16)──► encod
 
 The client keeps one frame in flight. The server only ever processes the newest frame it has received, so latency is bounded by one processing pass.
 
+`LiveSession` is shared by the browser route and `faceswap live`:
+
+- Detection runs at 320 px; a webcam face is large enough and this halves the detector cost.
+- The face parser mask is recomputed every third frame (`ReusedParser`). Between refreshes the face barely moves inside the aligned crop, the mean mask difference stays under 1%, and it saves about 18 ms per frame. A new person or changed mask settings force a refresh.
+- When the detector misses a face for up to 0.3 s (motion blur, a hand passing by), the last tracked face is reused instead of letting the original face flash through.
+- Quality is capped at 256 px and restoration is off; both cost more per frame than the camera interval.
+
+`faceswap live` reads the camera on its own thread that keeps only the newest frame, for the same reason the server drops stale frames. Its output can go to a virtual camera through `pyvirtualcam`; that frame is never mirrored, since call apps mirror the self view themselves.
+
 ## Server
 
 | route | purpose |
