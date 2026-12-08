@@ -8,6 +8,7 @@ import numpy as np
 
 from faceswap.face.detector import FaceDetector
 from faceswap.face.tracking import FaceTracker
+from faceswap.face.types import Face
 from faceswap.media.image import decode_image, encode_jpeg
 from faceswap.pipeline.engine import Engine, SourceIdentity
 from faceswap.pipeline.settings import Settings
@@ -50,6 +51,7 @@ class ReusedParser:
 class LiveSession:
     DETECTOR_SIZE = 320  # webcam faces are big; 3x cheaper than 640 with the same hits
     SAFETY_EVERY = 60
+    HOLD_SECONDS = 0.3
 
     def __init__(self, engine: Engine):
         self.engine = engine
@@ -62,6 +64,7 @@ class LiveSession:
         self._count = 0
         self._track: int | None = None
         self._latent: tuple[int, np.ndarray] | None = None
+        self._held: tuple[Face, float] | None = None
 
     @staticmethod
     def configure(data: dict) -> Settings:
@@ -80,9 +83,14 @@ class LiveSession:
         """Swap the largest face of one camera frame. `t` is the frame time in seconds."""
         s = self.settings
         faces = self.tracker(self.detector.detect(frame, s.det_threshold), t)
-        if not faces:
+        if faces:
+            face = max(faces, key=lambda f: f.area)
+            self._held = (face.copy(), t)
+        elif self._held and t - self._held[1] <= self.HOLD_SECONDS:
+            # motion blur makes the detector miss single frames; without this the real face flashes through
+            face = self._held[0]
+        else:
             return frame, 0
-        face = max(faces, key=lambda f: f.area)
         if face.track_id != self._track:  # someone else in front of the camera
             self._track = face.track_id
             self.parser.reset()

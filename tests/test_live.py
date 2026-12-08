@@ -57,6 +57,17 @@ def test_live_session_swaps_every_frame(real_config, data_dir, frames):
 
 
 @pytest.mark.models
+def test_a_missed_detection_keeps_the_swap_for_a_moment(real_config, data_dir, frames):
+    engine = Engine(real_config)
+    identity = engine.build_identity([read_image(data_dir / "pearl_earring.jpg")])
+    live = LiveSession(engine)
+    blank = np.full_like(frames[0], 60)
+    assert live.swap(frames[0], identity, 1.0)[1] == 1
+    assert live.swap(blank, identity, 1.1)[1] == 1  # detector missed one frame
+    assert live.swap(blank, identity, 2.0)[1] == 0  # the person really left
+
+
+@pytest.mark.models
 def test_live_frame_without_a_face_passes_through(real_config, data_dir):
     engine = Engine(real_config)
     identity = engine.build_identity([read_image(data_dir / "pearl_earring.jpg")])
